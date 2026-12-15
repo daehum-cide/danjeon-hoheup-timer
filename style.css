@@ -50,12 +50,16 @@ body {
   align-items: center;
   padding: 0;
   flex-shrink: 0;
+  aspect-ratio: 600 / 440;
+  overflow: hidden;
 }
 
 .hero img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
 }
 
 /* 아래쪽 패널(조작 버튼 + 설정 + 상태 표시줄) */
@@ -249,6 +253,20 @@ body {
   color: var(--navy);
   font-weight: 700;
   background: #eef1fb;
+}
+
+/* 하단 안내 링크 */
+.app-footer {
+  flex-shrink: 0;
+  text-align: center;
+  padding: 14px 20px;
+  background: var(--cream);
+}
+
+.app-footer a {
+  color: var(--navy);
+  font-size: 0.9rem;
+  text-decoration: underline;
 }
 
 /* 토스트 */
