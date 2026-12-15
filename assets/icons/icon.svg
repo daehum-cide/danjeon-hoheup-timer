@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="46%" r="75%">
+      <stop offset="0%" stop-color="#1c2a5e" />
+      <stop offset="100%" stop-color="#0c1230" />
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffd37a" stop-opacity="0.95" />
+      <stop offset="55%" stop-color="#ffb84d" stop-opacity="0.4" />
+      <stop offset="100%" stop-color="#ffb84d" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- 배경은 가장자리까지 꽉 채워 마스커블 아이콘에도 안전하다 -->
+  <rect width="512" height="512" fill="url(#bg)" />
+
+  <!-- 호흡 파동 원: 마스커블 안전 영역(반지름 약 204px) 안에 들어오도록 배치 -->
+  <g fill="none" stroke="#c9ab6c" stroke-opacity="0.45" stroke-width="4">
+    <circle cx="256" cy="256" r="150" />
+    <circle cx="256" cy="256" r="110" />
+  </g>
+
+  <!-- 단전의 금빛 -->
+  <circle cx="256" cy="256" r="88" fill="url(#glow)" />
+  <circle cx="256" cy="256" r="24" fill="#fff6df" />
+</svg>

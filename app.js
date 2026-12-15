@@ -1,0 +1,697 @@
+"use strict";
+
+/* 설정값 (대기 상태 기본값 — 2장: 마지막으로 고른 값은 이후 단계에서 localStorage로 저장) */
+const settings = {
+  breathStart: 3,
+  breathTarget: 6,
+  riseMinutes: 10,
+  totalMinutes: 30,
+};
+
+/* 각 설정 항목의 정의: 범위, 단위, 표시 형식, 선택 창 제목 */
+const SETTING_DEFS = {
+  breathStart: {
+    title: "호흡 시작 초수를 선택하세요.",
+    min: 2,
+    max: 180,
+    step: 1,
+    format: (v) => `${v}초`,
+  },
+  breathTarget: {
+    title: "최종 목표 초수를 선택하세요.",
+    min: 2,
+    max: 180,
+    step: 1,
+    format: (v) => `${v}초`,
+    // 목표 초수는 호흡 초수 이상의 값만 보여준다 (6장)
+    minFloor: () => settings.breathStart,
+  },
+  riseMinutes: {
+    title: "높이기 시간을 선택해주세요.",
+    min: 5,
+    max: 600,
+    step: 5,
+    format: (v) => `${v}분`,
+  },
+  totalMinutes: {
+    title: "수련 시간을 선택해주세요.",
+    min: 5,
+    max: 600,
+    step: 5,
+    format: (v) => `${v}분`,
+    // 총 수련 시간은 높이기 시간 이상의 값만 보여준다 (6장)
+    minFloor: () => settings.riseMinutes,
+  },
+};
+
+const modalOverlay = document.getElementById("modalOverlay");
+const modalTitle = document.getElementById("modalTitle");
+const modalList = document.getElementById("modalList");
+const toast = document.getElementById("toast");
+
+let toastTimer = null;
+
+function showToast(message, duration = 2200) {
+  toast.textContent = message;
+  toast.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, duration);
+}
+
+function updateDisplay(key) {
+  const def = SETTING_DEFS[key];
+  const valueEl = document.getElementById(`val-${key}`);
+  valueEl.textContent = def.format(settings[key]);
+  if (key === "breathStart") {
+    document.getElementById("status-breath").textContent = `호흡 ${settings.breathStart}초`;
+  }
+  if (key === "totalMinutes") {
+    document.getElementById("status-time").textContent = formatHMS(settings.totalMinutes * 60);
+  }
+}
+
+function formatHMS(totalSeconds) {
+  const h = Math.floor(totalSeconds / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = totalSeconds % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(h)} : ${pad(m)} : ${pad(s)}`;
+}
+
+/* --- 7단계: 설정 저장 (2장) — 마지막으로 고른 값을 localStorage에 저장하고, 앱을 다시 열면 불러온다 --- */
+const SETTINGS_STORAGE_KEY = "danjeon-hoheup-timer:settings";
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function loadSettings() {
+  let raw;
+  try {
+    raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+  } catch (e) {
+    return; // localStorage를 쓸 수 없는 환경(프라이빗 모드 등)에서는 기본값을 그대로 쓴다
+  }
+  if (!raw) return;
+
+  let saved;
+  try {
+    saved = JSON.parse(raw);
+  } catch (e) {
+    return; // 저장된 값이 손상되어 있으면 기본값을 그대로 쓴다
+  }
+
+  Object.keys(SETTING_DEFS).forEach((key) => {
+    const def = SETTING_DEFS[key];
+    const value = saved[key];
+    if (typeof value === "number" && Number.isFinite(value)) {
+      settings[key] = clamp(value, def.min, def.max);
+    }
+  });
+
+  // 6장 입력값 검사: 저장된 조합이 더 이상 유효하지 않으면 조용히 맞춘다(토스트 없이)
+  if (settings.breathTarget < settings.breathStart) settings.breathTarget = settings.breathStart;
+  if (settings.totalMinutes < settings.riseMinutes) settings.totalMinutes = settings.riseMinutes;
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  } catch (e) {
+    // localStorage를 쓸 수 없는 환경에서는 조용히 무시한다
+  }
+}
+
+/* 6장 입력값 검사: 목표 초수 ≥ 호흡 초수, 총 수련 시간 ≥ 높이기 시간 */
+function enforceConstraints(changedKey) {
+  if (changedKey === "breathStart" && settings.breathTarget < settings.breathStart) {
+    settings.breathTarget = settings.breathStart;
+    updateDisplay("breathTarget");
+    showToast(`목표 초수를 ${settings.breathTarget}초로 함께 조정했습니다.`);
+  }
+  if (changedKey === "riseMinutes" && settings.totalMinutes < settings.riseMinutes) {
+    settings.totalMinutes = settings.riseMinutes;
+    updateDisplay("totalMinutes");
+    showToast(`총 수련 시간을 ${settings.totalMinutes}분으로 함께 조정했습니다.`);
+  }
+}
+
+function buildOptionList(key) {
+  const def = SETTING_DEFS[key];
+  const floor = def.minFloor ? Math.max(def.min, def.minFloor()) : def.min;
+  const options = [];
+  for (let v = floor; v <= def.max; v += def.step) {
+    options.push(v);
+  }
+  return options;
+}
+
+function openSettingModal(key) {
+  const def = SETTING_DEFS[key];
+  const options = buildOptionList(key);
+
+  modalTitle.textContent = def.title;
+  modalList.innerHTML = "";
+
+  let selectedItem = null;
+
+  options.forEach((value) => {
+    const li = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "modal-item";
+    btn.textContent = def.format(value);
+
+    if (value === settings[key]) {
+      btn.classList.add("selected");
+      selectedItem = btn;
+    }
+
+    btn.addEventListener("click", () => {
+      settings[key] = value;
+      updateDisplay(key);
+      enforceConstraints(key);
+      saveSettings();
+      closeModal();
+    });
+
+    li.appendChild(btn);
+    modalList.appendChild(li);
+  });
+
+  modalOverlay.hidden = false;
+
+  /* 현재 값 위치로 자동 스크롤 (4장) */
+  if (selectedItem) {
+    selectedItem.scrollIntoView({ block: "center" });
+  }
+}
+
+function closeModal() {
+  modalOverlay.hidden = true;
+}
+
+modalOverlay.addEventListener("click", (event) => {
+  if (event.target === modalOverlay) closeModal();
+});
+
+document.querySelectorAll(".setting-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (state !== "idle") return; // 4장: 설정은 대기 상태에서만 변경 가능
+    openSettingModal(btn.dataset.setting);
+  });
+});
+
+/* 저장된 설정을 불러온 뒤 초기 표시값에 반영 */
+loadSettings();
+Object.keys(SETTING_DEFS).forEach(updateDisplay);
+
+/* ========================================================================
+ * 3단계: 상태 관리(대기 / 수련 중 / 일시정지)와 카운트다운
+ * 4단계: 틱·톡 소리를 AudioContext.currentTime 기준으로 미리 예약 재생하고,
+ *        일시정지 시 예약된 소리를 모두 취소한다.
+ * 5단계: 호흡 길이를 1초씩 단계적으로 높이고, 올라갈 때마다 단계 종소리를 울린다.
+ * 6단계: 시작할 때 시작음을, 총 수련 시간이 끝나면 종료 차임벨을 울린다.
+ * 7단계: 화면 켜짐 유지와 설정 저장은 파일 맨 아래에 따로 둔다.
+ * ==================================================================== */
+
+const primaryBtn = document.querySelector(".btn-primary");
+const secondaryBtn = document.querySelector(".btn-secondary");
+const statusPausedEl = document.querySelector(".status-paused");
+const settingsListEl = document.querySelector(".settings");
+
+let state = "idle"; // "idle" | "running" | "paused"
+let totalSeconds = settings.totalMinutes * 60;
+let elapsedBeforePauseMs = 0; // 일시정지 시점까지 누적된 경과 시간(ms). 일시정지 구간은 더해지지 않는다(5-3 마지막 줄)
+let schedulerHandle = null;
+let lastLoggedSecond = -1;
+
+/* --- 오디오 --- */
+let audioCtx = null;
+let masterGain = null;
+let scheduledNodes = []; // 일시정지 시 취소할 수 있도록 예약된 소리를 보관
+const SCHEDULE_AHEAD_SECONDS = 0.4; // 오디오 클록 기준 미리 예약해 두는 범위
+const START_CHIME_LEAD_SECONDS = 0.5; // 시작음이 울린 뒤 첫 틱까지의 간격(5-4)
+const TICK_FREQ = 880; // 틱(들숨): 높은 음
+const TOK_FREQ = 440; // 톡(날숨): 낮은 음
+const TICK_PEAK_GAIN = 0.6;
+const TOK_PEAK_GAIN = 0.85; // 톡을 틱보다 크게
+
+/* 합성음이 마음에 들지 않을 때를 대비한 교체용 파일(8장). 있으면 이 파일을 대신 재생한다. */
+let stepBellBuffer = null;
+let endChimeBuffer = null;
+let customAudioLoadStarted = false;
+
+async function tryLoadAudioBuffer(url) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const arrayBuffer = await res.arrayBuffer();
+    return await audioCtx.decodeAudioData(arrayBuffer);
+  } catch (e) {
+    return null; // 파일이 없거나 디코딩할 수 없으면 합성음을 그대로 쓴다
+  }
+}
+
+function loadCustomAudioFiles() {
+  if (customAudioLoadStarted) return;
+  customAudioLoadStarted = true;
+  tryLoadAudioBuffer("assets/step-bell.mp3").then((buf) => {
+    stepBellBuffer = buf;
+  });
+  tryLoadAudioBuffer("assets/end-chime.mp3").then((buf) => {
+    endChimeBuffer = buf;
+  });
+}
+
+function ensureAudioContext() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.8;
+    masterGain.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+  loadCustomAudioFiles();
+  return audioCtx;
+}
+
+/* 디코딩된 파일(AudioBuffer)을 예약 재생한다. 틱·종소리와 같은 취소 체계(scheduledNodes)를 함께 쓴다. */
+function playBufferAt(buffer, time, gainValue) {
+  const src = audioCtx.createBufferSource();
+  src.buffer = buffer;
+  const gain = audioCtx.createGain();
+  gain.gain.value = gainValue;
+  src.connect(gain).connect(masterGain);
+  src.start(time);
+
+  const entry = { osc: src, gain, time };
+  scheduledNodes.push(entry);
+  src.onended = () => {
+    scheduledNodes = scheduledNodes.filter((n) => n !== entry);
+  };
+}
+
+/* 들숨/날숨 1초마다 나는 짧은 클릭음. 틱과 톡은 음높이와 파형을 모두 달리해 귀로 쉽게 구분되게 한다(5-2) */
+function playClick(time, isInhale) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = isInhale ? "sine" : "triangle";
+  osc.frequency.setValueAtTime(isInhale ? TICK_FREQ : TOK_FREQ, time);
+
+  const peakGain = isInhale ? TICK_PEAK_GAIN : TOK_PEAK_GAIN;
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.exponentialRampToValueAtTime(peakGain, time + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.1);
+
+  osc.connect(gain).connect(masterGain);
+  osc.start(time);
+  osc.stop(time + 0.12);
+
+  const entry = { osc, gain, time };
+  scheduledNodes.push(entry);
+  osc.onended = () => {
+    scheduledNodes = scheduledNodes.filter((n) => n !== entry);
+  };
+}
+
+/* 단계 종소리: 호흡 초수가 올라갈 때 새 초수의 첫 틱과 같은 시점에 울린다(5-2).
+ * 틱보다 약간 크고, 1초 안쪽으로 짧게 울리고 사라지도록 화음(완전5도) 두 음을 함께 낸다.
+ * assets/step-bell.mp3가 있으면 합성음 대신 그 파일을 재생한다(8장). */
+function playStepBell(time) {
+  if (stepBellBuffer) {
+    playBufferAt(stepBellBuffer, time, 0.9);
+    return;
+  }
+  const bellGain = audioCtx.createGain();
+  bellGain.gain.setValueAtTime(0.0001, time);
+  bellGain.gain.exponentialRampToValueAtTime(0.85, time + 0.01);
+  bellGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.9);
+  bellGain.connect(masterGain);
+
+  [660, 990].forEach((freq) => {
+    const osc = audioCtx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, time);
+    osc.connect(bellGain);
+    osc.start(time);
+    osc.stop(time + 1.0);
+
+    const entry = { osc, gain: bellGain, time };
+    scheduledNodes.push(entry);
+    osc.onended = () => {
+      scheduledNodes = scheduledNodes.filter((n) => n !== entry);
+    };
+  });
+}
+
+/* 시작음: 수련을 시작할 때 한 번 울리는 짧고 부드러운 종소리(5-2). 파일 교체 대상이 아니다. */
+function playStartChime(time) {
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.exponentialRampToValueAtTime(0.5, time + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.45);
+  gain.connect(masterGain);
+
+  const osc = audioCtx.createOscillator();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(587.33, time); // D5 — 부드러운 단일음
+  osc.connect(gain);
+  osc.start(time);
+  osc.stop(time + 0.5);
+
+  const entry = { osc, gain, time };
+  scheduledNodes.push(entry);
+  osc.onended = () => {
+    scheduledNodes = scheduledNodes.filter((n) => n !== entry);
+  };
+}
+
+/* 종 하나의 배음을 섞은 톤. 종료 차임벨의 아르페지오 음 하나하나를 만드는 데 쓴다. */
+function playBellTone(time, freq, decaySeconds, peakGain) {
+  const toneGain = audioCtx.createGain();
+  toneGain.gain.setValueAtTime(0.0001, time);
+  toneGain.gain.exponentialRampToValueAtTime(peakGain, time + 0.015);
+  toneGain.gain.exponentialRampToValueAtTime(0.0001, time + decaySeconds);
+  toneGain.connect(masterGain);
+
+  [1, 2.01, 3.0].forEach((mult, idx) => {
+    const osc = audioCtx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq * mult, time);
+    const harmonicGain = audioCtx.createGain();
+    harmonicGain.gain.value = idx === 0 ? 1 : 0.35 / idx;
+    osc.connect(harmonicGain).connect(toneGain);
+    osc.start(time);
+    osc.stop(time + decaySeconds + 0.1);
+
+    const entry = { osc, gain: harmonicGain, time };
+    scheduledNodes.push(entry);
+    osc.onended = () => {
+      scheduledNodes = scheduledNodes.filter((n) => n !== entry);
+    };
+  });
+}
+
+/* 종료 차임벨: 총 수련 시간이 끝났을 때 한 번, 다른 모든 소리보다 크게 울린다(5-2).
+ * 도·미·솔·도를 차례로 쌓는 아르페지오로, 전체가 4~6초에 걸쳐 은은하게 사라진다.
+ * assets/end-chime.mp3가 있으면 합성음 대신 그 파일을 재생한다(8장). */
+function playEndChime(time) {
+  if (endChimeBuffer) {
+    playBufferAt(endChimeBuffer, time, 1.1);
+    return;
+  }
+  const arpeggio = [523.25, 659.25, 783.99, 1046.5]; // 도 미 솔 도
+  const noteGap = 0.22;
+  arpeggio.forEach((freq, i) => {
+    playBellTone(time + i * noteGap, freq, 5.5, 0.95);
+  });
+}
+
+/* 일시정지 시 아직 울리지 않은 예약 소리를 전부 취소한다(5-4) */
+function cancelScheduledSounds() {
+  const now = audioCtx ? audioCtx.currentTime : 0;
+  scheduledNodes.forEach(({ osc, time }) => {
+    if (time >= now) {
+      try {
+        osc.stop();
+      } catch (e) {
+        /* 이미 멈춘 노드는 무시 */
+      }
+    }
+  });
+  scheduledNodes = [];
+}
+
+/* --- 가상 시계: 일시정지 구간을 뺀 "경과 시간" 을 오디오 클록에 맞춰 계산한다 --- */
+let audioAnchorTime = 0; // 이 값을 기록한 시점의 audioCtx.currentTime
+let elapsedAnchorMs = 0; // 위 시점의 가상 경과 시간(ms)
+
+function virtualElapsedMs() {
+  if (state !== "running" || !audioCtx) return elapsedBeforePauseMs;
+  return elapsedAnchorMs + (audioCtx.currentTime - audioAnchorTime) * 1000;
+}
+
+function audioTimeFor(elapsedMs) {
+  return audioAnchorTime + (elapsedMs - elapsedAnchorMs) / 1000;
+}
+
+/* --- 호흡 길이 높이기 (5-3) ---
+ * 현재 초수 = min(목표 초수, 호흡 초수 + floor(그 호흡이 시작될 때까지의 경과 시간 ÷ 한 단계의 길이))
+ * 목표 초수와 호흡 초수가 같으면(단계 수 0) 높이기 없이 호흡 초수로 고정한다.
+ */
+function computeBreathSeconds(elapsedAtBreathStartMs) {
+  const start = settings.breathStart;
+  const target = settings.breathTarget;
+  const stepCount = target - start;
+  if (stepCount <= 0) return start;
+
+  const riseMs = settings.riseMinutes * 60 * 1000;
+  const stepLengthMs = riseMs / stepCount;
+  const steps = Math.floor(elapsedAtBreathStartMs / stepLengthMs);
+  return Math.min(target, start + steps);
+}
+
+/* 호흡 구간 진행 상태: { breathStartElapsedMs, breathN, isFirstBreath } */
+let audioCursor = { breathStartElapsedMs: 0, breathN: settings.breathStart, isFirstBreath: true };
+let displayCursor = { breathStartElapsedMs: 0, breathN: settings.breathStart, isFirstBreath: true };
+let nextSoundElapsedMs = 0; // 아직 예약하지 않은 다음 틱/톡 소리의 가상 경과 시간(ms)
+
+/* cursor를 targetElapsedMs 시점까지 완료된 호흡만큼 전진시킨다.
+ * 초수가 오르면 onStepUp(newN)을 호출해 단계 종소리(5-2)를 알린다.
+ * 단, 시작(재개) 직후 첫 호흡이 끝나며 오르는 경우는 초수만 올리고 종소리는 울리지 않는다.
+ * 높이기 시간이 짧아 첫 호흡 만에 올라갈 때, 시작음과 거의 동시에 종소리가 겹쳐 들리는 것을 막기 위함이다. */
+function advanceCursorTo(cursor, targetElapsedMs, onStepUp) {
+  while (cursor.breathStartElapsedMs + cursor.breathN * 2 * 1000 <= targetElapsedMs) {
+    const newStart = cursor.breathStartElapsedMs + cursor.breathN * 2 * 1000;
+    const newN = computeBreathSeconds(newStart);
+    const steppedUp = newN > cursor.breathN;
+    const suppressBell = cursor.isFirstBreath;
+    cursor.breathStartElapsedMs = newStart;
+    cursor.breathN = newN;
+    cursor.isFirstBreath = false;
+    if (steppedUp && onStepUp && !suppressBell) onStepUp(newN);
+  }
+}
+
+function schedulerTick() {
+  if (!audioCtx) return;
+
+  // 1) 오디오 클록 기준으로 룩어헤드 범위 안의 틱·톡·단계 종소리를 미리 예약한다
+  while (nextSoundElapsedMs < totalSeconds * 1000 && audioTimeFor(nextSoundElapsedMs) < audioCtx.currentTime + SCHEDULE_AHEAD_SECONDS) {
+    advanceCursorTo(audioCursor, nextSoundElapsedMs, () => {
+      playStepBell(audioTimeFor(nextSoundElapsedMs)); // 새 초수의 첫 틱과 같은 시점(5-3)
+    });
+    const idxInBreath = Math.round((nextSoundElapsedMs - audioCursor.breathStartElapsedMs) / 1000);
+    const isInhale = idxInBreath < audioCursor.breathN;
+    playClick(audioTimeFor(nextSoundElapsedMs), isInhale);
+    nextSoundElapsedMs += 1000;
+  }
+
+  // 2) 카운트다운/상태 표시/콘솔 로그 갱신 (실제 "지금" 시각 기준)
+  // 시작 직후 시작음이 울리는 짧은 선행 구간에는 가상 경과 시간이 음수가 될 수 있어 0으로 고정한다.
+  const virtualNowMs = Math.max(0, virtualElapsedMs());
+  advanceCursorTo(displayCursor, virtualNowMs, (newN) => {
+    console.log(`[단계] 호흡 길이가 ${newN}초로 늘었습니다 — 단계 종소리.`);
+  });
+
+  const elapsedSeconds = Math.floor(virtualNowMs / 1000);
+  const remaining = Math.max(0, totalSeconds - elapsedSeconds);
+  document.getElementById("status-time").textContent = formatHMS(remaining);
+  document.getElementById("status-breath").textContent = `호흡 ${displayCursor.breathN}초`;
+
+  if (elapsedSeconds !== lastLoggedSecond) {
+    lastLoggedSecond = elapsedSeconds;
+    const posSeconds = Math.floor((virtualNowMs - displayCursor.breathStartElapsedMs) / 1000);
+    const phase = posSeconds < displayCursor.breathN ? "들숨" : "날숨";
+    const secInPhase = (posSeconds % displayCursor.breathN) + 1;
+    console.log(`[진행] 남음 ${formatHMS(remaining)} · 호흡 ${displayCursor.breathN}초 · ${phase} ${secInPhase}/${displayCursor.breathN}`);
+  }
+
+  if (remaining <= 0) {
+    finishPractice();
+  }
+}
+
+function applyStateUI() {
+  if (state === "idle") {
+    primaryBtn.textContent = "시작";
+    secondaryBtn.hidden = true;
+    statusPausedEl.hidden = true;
+    settingsListEl.classList.remove("settings-disabled");
+  } else if (state === "running") {
+    primaryBtn.textContent = "일시정지";
+    secondaryBtn.hidden = true;
+    statusPausedEl.hidden = true;
+    settingsListEl.classList.add("settings-disabled");
+  } else if (state === "paused") {
+    primaryBtn.textContent = "재개";
+    secondaryBtn.hidden = false;
+    statusPausedEl.hidden = false;
+    settingsListEl.classList.add("settings-disabled");
+  }
+}
+
+/* 새 호흡 구간을 지금 시점(가상 경과 ms)에서 다시 시작하도록 초기화한다 */
+function beginBreathAt(elapsedMs) {
+  const n = computeBreathSeconds(elapsedMs);
+  audioCursor = { breathStartElapsedMs: elapsedMs, breathN: n, isFirstBreath: true };
+  displayCursor = { breathStartElapsedMs: elapsedMs, breathN: n, isFirstBreath: true };
+  nextSoundElapsedMs = elapsedMs;
+}
+
+function startPractice() {
+  ensureAudioContext(); // 2장: 첫 소리는 사용자가 시작 버튼을 누른 뒤 생성/재개
+  totalSeconds = settings.totalMinutes * 60;
+  elapsedBeforePauseMs = 0;
+
+  const now = audioCtx.currentTime;
+  playStartChime(now); // 시작음을 울린 뒤(5-2)
+  elapsedAnchorMs = 0;
+  audioAnchorTime = now + START_CHIME_LEAD_SECONDS; // ...그 다음 들숨(틱)부터 진행한다(5-4)
+
+  lastLoggedSecond = -1;
+  beginBreathAt(0);
+  state = "running";
+  applyStateUI();
+  console.log("[상태] 시작 — 시작음을 울리고 수련을 시작합니다.");
+  clearInterval(schedulerHandle);
+  schedulerHandle = setInterval(schedulerTick, 100);
+  schedulerTick();
+}
+
+function pausePractice() {
+  elapsedBeforePauseMs = virtualElapsedMs();
+  state = "paused";
+  clearInterval(schedulerHandle);
+  cancelScheduledSounds();
+  applyStateUI();
+  console.log("[상태] 일시정지 — 소리와 카운트다운을 멈추고 예약된 소리를 취소합니다.");
+}
+
+function resumePractice() {
+  ensureAudioContext();
+  elapsedAnchorMs = elapsedBeforePauseMs;
+  audioAnchorTime = audioCtx.currentTime;
+  lastLoggedSecond = -1; // 재개 직후 바로 한 번 로그를 남기기 위해 초기화
+  beginBreathAt(elapsedBeforePauseMs); // 호흡은 새 들숨부터 다시 시작(5-4)
+  state = "running";
+  applyStateUI();
+  console.log("[상태] 재개 — 새 들숨부터 다시 시작합니다.");
+  clearInterval(schedulerHandle);
+  schedulerHandle = setInterval(schedulerTick, 100);
+  schedulerTick();
+}
+
+function resetToIdle() {
+  clearInterval(schedulerHandle);
+  cancelScheduledSounds();
+  state = "idle";
+  elapsedBeforePauseMs = 0;
+  applyStateUI();
+  document.getElementById("status-time").textContent = formatHMS(settings.totalMinutes * 60);
+  console.log("[상태] 처음으로 — 대기 상태로 되돌립니다.");
+}
+
+function finishPractice() {
+  clearInterval(schedulerHandle);
+  cancelScheduledSounds(); // 호흡 도중이라도 틱·톡을 즉시 멈춘다(5-4)
+  playEndChime(audioCtx.currentTime); // ...그리고 종료 차임벨을 울린다
+  state = "idle";
+  applyStateUI();
+  document.getElementById("status-time").textContent = formatHMS(0);
+  console.log("[상태] 자동 종료 — 수련을 마쳤습니다. (종료 차임벨)");
+  showToast("수련을 마쳤습니다", 4000);
+  setTimeout(() => {
+    document.getElementById("status-time").textContent = formatHMS(settings.totalMinutes * 60);
+  }, 1500);
+}
+
+primaryBtn.addEventListener("click", () => {
+  if (state === "idle") startPractice();
+  else if (state === "running") pausePractice();
+  else if (state === "paused") resumePractice();
+});
+
+secondaryBtn.addEventListener("click", () => {
+  if (state !== "paused") return;
+  const confirmed = window.confirm("수련을 처음으로 되돌릴까요?");
+  if (confirmed) resetToIdle();
+});
+
+/* ========================================================================
+ * 7단계: 화면 켜짐 유지 (2장)
+ * 앱이 열려 있는 동안 항상(수련 중이 아닐 때도) 화면이 꺼지지 않게 한다.
+ * ==================================================================== */
+
+let wakeLock = null;
+let wakeLockUnsupportedNoticeShown = false;
+
+function notifyWakeLockUnsupported() {
+  if (wakeLockUnsupportedNoticeShown) return;
+  wakeLockUnsupportedNoticeShown = true;
+  showToast("이 브라우저는 화면 켜짐 유지를 지원하지 않아요. 휴대폰 화면 자동 꺼짐 시간을 늘려 주세요.", 6000);
+}
+
+async function requestWakeLock() {
+  if (!("wakeLock" in navigator)) {
+    notifyWakeLockUnsupported();
+    return;
+  }
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    console.log("[화면 켜짐 유지] 잠금을 획득했습니다.");
+    wakeLock.addEventListener("release", () => {
+      console.log("[화면 켜짐 유지] 잠금이 풀렸습니다.");
+      wakeLock = null;
+    });
+  } catch (e) {
+    // 탭이 보이지 않는 등의 이유로 실패하면, 사용자가 화면을 처음 누를 때 다시 시도한다
+    console.log("[화면 켜짐 유지] 요청 실패 — 화면을 누르면 다시 시도합니다.", e.message);
+    bindWakeLockRetryOnFirstTouch();
+  }
+}
+
+let wakeLockRetryBound = false;
+function bindWakeLockRetryOnFirstTouch() {
+  if (wakeLockRetryBound) return;
+  wakeLockRetryBound = true;
+  const retry = () => {
+    document.removeEventListener("pointerdown", retry);
+    wakeLockRetryBound = false;
+    if (!wakeLock) requestWakeLock();
+  };
+  document.addEventListener("pointerdown", retry, { once: true });
+}
+
+/* 다른 앱에 갔다 돌아오면 잠금이 풀리므로 다시 보일 때 재요청한다 */
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && !wakeLock) {
+    requestWakeLock();
+  }
+});
+
+/* 앱을 열 때 요청 */
+requestWakeLock();
+
+/* ========================================================================
+ * 8단계: PWA (홈 화면 설치, 오프라인)
+ * file://로 직접 열었을 때(서비스 워커를 쓸 수 없는 origin)는 조용히 건너뛴다.
+ * ==================================================================== */
+
+if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("sw.js")
+      .then((registration) => {
+        console.log("[PWA] 서비스 워커 등록 완료:", registration.scope);
+      })
+      .catch((e) => {
+        console.log("[PWA] 서비스 워커 등록 실패:", e.message);
+      });
+  });
+}

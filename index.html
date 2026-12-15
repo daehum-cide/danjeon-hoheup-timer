@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>단전호흡(조식) 타이머</title>
+
+  <!-- 8장: PWA — 홈 화면 설치 -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1c2a5e" />
+  <link rel="icon" href="assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="단전호흡 타이머" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar">
+      <h1>단전호흡(조식) 타이머</h1>
+    </header>
+
+    <section class="hero">
+      <img src="assets/hero.svg" alt="좌선하는 사람과 단전의 금빛" width="600" height="500" />
+    </section>
+
+    <main class="panel">
+      <div class="controls">
+        <button type="button" class="btn-primary">시작</button>
+        <button type="button" class="btn-secondary" hidden>처음으로</button>
+      </div>
+
+      <ul class="settings">
+        <li class="setting-row">
+          <button type="button" class="setting-btn" data-setting="breathStart">호흡 초수</button>
+          <span class="setting-value" id="val-breathStart">3초</span>
+        </li>
+        <li class="setting-row">
+          <button type="button" class="setting-btn" data-setting="breathTarget">목표 초수</button>
+          <span class="setting-value" id="val-breathTarget">6초</span>
+        </li>
+        <li class="setting-row">
+          <button type="button" class="setting-btn" data-setting="riseMinutes">높이기 시간</button>
+          <span class="setting-value" id="val-riseMinutes">10분</span>
+        </li>
+        <li class="setting-row">
+          <button type="button" class="setting-btn" data-setting="totalMinutes">총 수련 시간</button>
+          <span class="setting-value" id="val-totalMinutes">30분</span>
+        </li>
+      </ul>
+
+      <div class="status-bar">
+        <span class="status-breath" id="status-breath">호흡 3초</span>
+        <span class="status-paused" hidden>일시정지</span>
+        <span class="status-time" id="status-time">00 : 30 : 00</span>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="modalOverlay" hidden>
+    <div class="modal">
+      <h2 class="modal-title" id="modalTitle"></h2>
+      <ul class="modal-list" id="modalList"></ul>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,268 @@
+:root {
+  --navy: #1c2a5e;
+  --navy-dark: #0c1230;
+  --cream: #efe4c4;
+  --cream-dark: #e6d8ae;
+  --ink: #2a2a2a;
+  --primary-btn: #d8d8d8;
+  --row-btn: #d9d9d9;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  color: var(--ink);
+  background: var(--navy-dark);
+}
+
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--cream);
+}
+
+/* 상단 바 */
+.top-bar {
+  background: var(--navy);
+  color: #fff;
+  padding: 18px 20px;
+  flex-shrink: 0;
+}
+
+.top-bar h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* 이미지 영역 */
+.hero {
+  background: linear-gradient(180deg, var(--navy) 0%, var(--navy-dark) 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.hero img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 아래쪽 패널(조작 버튼 + 설정 + 상태 표시줄) */
+.panel {
+  background: var(--cream);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  gap: 20px;
+}
+
+/* 조작 버튼 */
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 18px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  border: none;
+  border-radius: 8px;
+  background: var(--primary-btn);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.btn-secondary {
+  width: 100%;
+  padding: 14px;
+  font-size: 1rem;
+  border: none;
+  border-radius: 8px;
+  background: #f3d9a0;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* 설정 4줄 */
+.settings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.setting-btn {
+  flex: 1;
+  padding: 16px;
+  font-size: 1rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--row-btn);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.settings.settings-disabled .setting-btn {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.setting-value {
+  width: 90px;
+  text-align: right;
+  font-size: 1.3rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* 상태 표시줄 */
+.status-bar {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 12px;
+  border-top: 1px solid var(--cream-dark);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-time {
+  white-space: nowrap;
+  min-width: 11ch;
+  text-align: right;
+}
+
+.status-paused {
+  font-weight: 700;
+  color: #a8491d;
+}
+
+/* 데스크톱에서도 보기 좋게 */
+@media (min-width: 600px) {
+  body {
+    background: var(--navy-dark);
+  }
+
+  .app {
+    margin: 24px auto;
+    min-height: calc(100vh - 48px);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* 설정 선택 창 */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 100;
+}
+
+.modal-overlay[hidden] {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .modal-overlay {
+    align-items: center;
+  }
+}
+
+.modal {
+  background: #fff;
+  width: 100%;
+  max-width: 480px;
+  max-height: 80vh;
+  border-radius: 16px 16px 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@media (min-width: 600px) {
+  .modal {
+    border-radius: 16px;
+  }
+}
+
+.modal-title {
+  margin: 0;
+  padding: 20px 20px 12px;
+  font-size: 1.15rem;
+  border-bottom: 1px solid #eee;
+  flex-shrink: 0;
+}
+
+.modal-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0;
+  overflow-y: auto;
+}
+
+.modal-item {
+  display: block;
+  width: 100%;
+  padding: 16px 20px;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 1.1rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.modal-item:active {
+  background: #f0f0f0;
+}
+
+.modal-item.selected {
+  color: var(--navy);
+  font-weight: 700;
+  background: #eef1fb;
+}
+
+/* 토스트 */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 32px;
+  transform: translateX(-50%);
+  background: rgba(20, 20, 20, 0.85);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  z-index: 200;
+  max-width: 90%;
+  text-align: center;
+}
