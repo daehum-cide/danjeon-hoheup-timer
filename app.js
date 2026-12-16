@@ -220,7 +220,19 @@ Object.keys(SETTING_DEFS).forEach(updateDisplay);
 const primaryBtn = document.querySelector(".btn-primary");
 const secondaryBtn = document.querySelector(".btn-secondary");
 const statusPausedEl = document.querySelector(".status-paused");
+const statusPhaseEl = document.getElementById("status-phase");
 const settingsListEl = document.querySelector(".settings");
+
+/* 들숨/날숨 안내 문구(3장). 수련 중이 아닐 때는 숨긴다. */
+function setPhaseText(text) {
+  if (!text) {
+    statusPhaseEl.hidden = true;
+    statusPhaseEl.textContent = "";
+    return;
+  }
+  if (statusPhaseEl.textContent !== text) statusPhaseEl.textContent = text;
+  statusPhaseEl.hidden = false;
+}
 
 let state = "idle"; // "idle" | "running" | "paused"
 let totalSeconds = settings.totalMinutes * 60;
@@ -504,10 +516,13 @@ function schedulerTick() {
   document.getElementById("status-time").textContent = formatHMS(remaining);
   document.getElementById("status-breath").textContent = `호흡 ${displayCursor.breathN}초`;
 
+  const posSeconds = Math.floor((virtualNowMs - displayCursor.breathStartElapsedMs) / 1000);
+  const isInhale = posSeconds < displayCursor.breathN;
+  setPhaseText(isInhale ? "숨을 들이 쉽니다." : "숨을 내쉽니다.");
+
   if (elapsedSeconds !== lastLoggedSecond) {
     lastLoggedSecond = elapsedSeconds;
-    const posSeconds = Math.floor((virtualNowMs - displayCursor.breathStartElapsedMs) / 1000);
-    const phase = posSeconds < displayCursor.breathN ? "들숨" : "날숨";
+    const phase = isInhale ? "들숨" : "날숨";
     const secInPhase = (posSeconds % displayCursor.breathN) + 1;
     console.log(`[진행] 남음 ${formatHMS(remaining)} · 호흡 ${displayCursor.breathN}초 · ${phase} ${secInPhase}/${displayCursor.breathN}`);
   }
@@ -522,6 +537,7 @@ function applyStateUI() {
     primaryBtn.textContent = "시작";
     secondaryBtn.hidden = true;
     statusPausedEl.hidden = true;
+    setPhaseText("");
     settingsListEl.classList.remove("settings-disabled");
   } else if (state === "running") {
     primaryBtn.textContent = "일시정지";
@@ -532,6 +548,7 @@ function applyStateUI() {
     primaryBtn.textContent = "재개";
     secondaryBtn.hidden = false;
     statusPausedEl.hidden = false;
+    setPhaseText("");
     settingsListEl.classList.add("settings-disabled");
   }
 }
