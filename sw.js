@@ -1,17 +1,23 @@
 "use strict";
 
 /* 8단계: 오프라인에서도 열리도록 앱 껍데기(App Shell)를 캐시해 둔다 */
-const CACHE_NAME = "danjeon-timer-v1";
+const CACHE_NAME = "danjeon-timer-v2";
 const APP_SHELL = [
   "./",
   "index.html",
   "style.css",
   "app.js",
+  "supabase-client.js",
+  "journal.js",
+  "assets/chart.min.js",
   "manifest.json",
   "assets/hero.svg",
   "assets/icons/icon-192.png",
   "assets/icons/icon-512.png",
 ];
+
+/* 비밀번호 재설정 링크의 토큰이 캐시에 남지 않도록, 이 경로는 캐시를 쓰지 않고 항상 네트워크로만 처리한다 */
+const NETWORK_ONLY_PATHS = ["auth-callback.html"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -33,6 +39,11 @@ self.addEventListener("activate", (event) => {
  * 오프라인이면 캐시된 파일로 대체한다. */
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+
+  if (NETWORK_ONLY_PATHS.some((path) => event.request.url.includes(path))) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then((cached) => {

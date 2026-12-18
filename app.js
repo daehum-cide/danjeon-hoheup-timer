@@ -8,6 +8,9 @@ const settings = {
   totalMinutes: 30,
 };
 
+/* 9장: 조식 일지 작성 화면이 현재 설정값을 읽어갈 수 있도록 전역에 노출한다(참조 공유 — settings가 바뀌면 함께 바뀐다) */
+window.danjeonSettings = settings;
+
 /* 각 설정 항목의 정의: 범위, 단위, 표시 형식, 선택 창 제목 */
 const SETTING_DEFS = {
   breathStart: {

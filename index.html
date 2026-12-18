@@ -60,6 +60,10 @@
     </main>
 
     <footer class="app-footer">
+      <div class="footer-left">
+        <button type="button" class="link-btn" id="journalBtn">조식 일지</button>
+        <span class="auth-status" id="authStatus"></span>
+      </div>
       <a href="https://fantasticego.com/%eb%8b%a8%ec%a0%84%ed%98%b8%ed%9d%a1%e8%aa%bf%e6%81%af-%eb%b2%95/" target="_blank" rel="noopener">단전호흡하는 방법</a>
     </footer>
   </div>
@@ -71,9 +75,89 @@
     </div>
   </div>
 
+  <!-- 9장: 회원가입/로그인/비밀번호 찾기 -->
+  <div class="modal-overlay" id="authModalOverlay" hidden>
+    <div class="modal auth-modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="authModalTitle">로그인</h2>
+        <button type="button" class="modal-close" id="authModalClose" aria-label="닫기">×</button>
+      </div>
+      <div class="tab-group">
+        <button type="button" class="tab-btn active" data-auth-tab="signin">로그인</button>
+        <button type="button" class="tab-btn" data-auth-tab="signup">회원가입</button>
+        <button type="button" class="tab-btn" data-auth-tab="reset">비밀번호 찾기</button>
+      </div>
+
+      <form class="auth-form" data-auth-form="signin">
+        <label>이메일 <input type="email" name="email" required autocomplete="email" /></label>
+        <label>비밀번호 <input type="password" name="password" required autocomplete="current-password" /></label>
+        <button type="submit" class="btn-primary">로그인</button>
+      </form>
+
+      <form class="auth-form" data-auth-form="signup" hidden>
+        <label>이메일 <input type="email" name="email" required autocomplete="email" /></label>
+        <label>비밀번호 (6자 이상) <input type="password" name="password" required minlength="6" autocomplete="new-password" /></label>
+        <button type="submit" class="btn-primary">회원가입</button>
+      </form>
+
+      <form class="auth-form" data-auth-form="reset" hidden>
+        <label>이메일 <input type="email" name="email" required autocomplete="email" /></label>
+        <button type="submit" class="btn-primary">재설정 메일 보내기</button>
+      </form>
+
+      <p class="auth-message" id="authMessage" hidden></p>
+    </div>
+  </div>
+
+  <!-- 9장: 조식 일지 작성 + 대시보드 (가입 회원 전용) -->
+  <div class="modal-overlay" id="journalModalOverlay" hidden>
+    <div class="modal journal-modal">
+      <div class="modal-header">
+        <h2 class="modal-title">조식 일지</h2>
+        <button type="button" class="modal-close" id="journalModalClose" aria-label="닫기">×</button>
+      </div>
+      <div class="tab-group">
+        <button type="button" class="tab-btn active" data-journal-tab="write">일지 작성</button>
+        <button type="button" class="tab-btn" data-journal-tab="dashboard">대시보드</button>
+      </div>
+
+      <div class="journal-panel" data-journal-panel="write">
+        <form class="journal-form" id="journalForm">
+          <label>날짜 <input type="date" id="journalDate" required /></label>
+          <div class="journal-settings-summary" id="journalSettingsSummary"></div>
+          <label>메모 <textarea id="journalMemo" rows="4" placeholder="오늘 수련 소감을 적어 보세요."></textarea></label>
+          <button type="submit" class="btn-primary">저장</button>
+        </form>
+        <p class="auth-message" id="journalFormMessage" hidden></p>
+      </div>
+
+      <div class="journal-panel" data-journal-panel="dashboard" hidden>
+        <div class="journal-summary-cards">
+          <div class="summary-card">
+            <span class="summary-label">이번 주</span>
+            <span class="summary-value" id="sumWeek">0분</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">이번 달</span>
+            <span class="summary-value" id="sumMonth">0분</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">총 누적</span>
+            <span class="summary-value" id="sumTotal">0분</span>
+          </div>
+        </div>
+        <canvas id="journalChart" height="160"></canvas>
+        <ul class="journal-list" id="journalList"></ul>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" hidden></div>
 
   <script src="app.js"></script>
+  <script src="assets/chart.min.js"></script>
+  <script type="module" src="supabase-client.js"></script>
+  <script type="module" src="journal.js"></script>
 
   <!-- Vercel Web Analytics: 방문자 통계는 Vercel 대시보드에서 확인합니다 -->
   <script>
