@@ -325,7 +325,7 @@ body {
   white-space: nowrap;
 }
 
-.home-link {
+.app-footer a.home-link {
   color: #fff;
   background: var(--navy);
   padding: 6px 16px;
