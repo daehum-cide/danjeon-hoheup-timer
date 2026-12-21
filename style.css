@@ -325,6 +325,15 @@ body {
   white-space: nowrap;
 }
 
+.home-link {
+  color: #fff;
+  background: var(--navy);
+  padding: 6px 16px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
 .footer-left {
   display: flex;
   align-items: center;
