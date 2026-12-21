@@ -4,12 +4,14 @@
 
 ## 사용법
 
-빌드 도구 없이 순수 HTML/CSS/JS로 만들어져 있습니다. `index.html`을 브라우저로 열면 바로 실행됩니다.
+빌드 도구 없이 순수 HTML/CSS/JS로 만들어져 있습니다. 앱 파일은 `timer/` 폴더 아래에 있으며, `timer/index.html`을 브라우저로 열면 바로 실행됩니다.
 
 ```
-index.html을 더블클릭하거나, 간단한 정적 서버로 엽니다. 예:
-npx serve .
+timer/index.html을 더블클릭하거나, 간단한 정적 서버로 엽니다. 예:
+npx serve timer
 ```
+
+배포 주소는 `https://josik.kr/timer`이며, 저장소 루트(`/`)는 `vercel.json`의 리다이렉트로 `/timer`로 보냅니다.
 
 주로 휴대폰 세로 화면을 기준으로 만들었고, PC 브라우저에서도 동작합니다. 브라우저 정책상 첫 소리는 화면을 한 번 눌러야(시작 버튼) 재생됩니다.
 
@@ -27,11 +29,12 @@ npx serve .
 
 | 파일/폴더 | 설명 |
 |---|---|
-| `index.html` | 화면 구조 |
-| `style.css` | 스타일 |
-| `app.js` | 타이머/오디오/설정 로직 |
-| `manifest.json`, `sw.js` | PWA 설정과 서비스 워커 |
-| `assets/` | 아이콘, 일러스트(`hero.svg`) 등 |
+| `timer/index.html` | 화면 구조 |
+| `timer/style.css` | 스타일 |
+| `timer/app.js` | 타이머/오디오/설정 로직 |
+| `timer/manifest.json`, `timer/sw.js` | PWA 설정과 서비스 워커 |
+| `timer/assets/` | 아이콘, 일러스트(`hero.svg`) 등 |
+| `vercel.json` | 루트(`/`) 접속을 `/timer`로 리다이렉트 |
 | `images/` | 참고용 스크린샷·다이어그램 |
 
 ## 설정 항목

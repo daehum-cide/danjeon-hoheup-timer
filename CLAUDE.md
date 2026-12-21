@@ -16,6 +16,7 @@
 ## 2. 플랫폼 / 기술
 
 - **형태:** 웹앱(PWA). `index.html`, `style.css`, `app.js` 정도의 단순 구조로 만들고 빌드 도구는 쓰지 않습니다.
+- **배포 경로:** 앱 파일은 저장소 루트가 아니라 `timer/` 폴더 아래에 있으며, 실제 주소는 `https://josik.kr/timer`입니다. 저장소 루트(`/`)는 `vercel.json`의 리다이렉트로 `/timer`로 보냅니다.
 - **소리:** Web Audio API를 씁니다.
   - 틱, 톡, 단계 종소리, 종료 차임벨은 모두 기본적으로 오디오 파일 없이 합성합니다(5-2 참고).
   - 소리 시각은 `AudioContext.currentTime` 기준으로 미리 예약합니다. `setInterval`만으로 소리를 내면 박자가 밀리므로 쓰지 않습니다.
@@ -159,7 +160,7 @@
 
 - 회원가입에 필요한 데이터는 **이메일과 비밀번호**뿐입니다. 로그인/회원가입/비밀번호 찾기는 하나의 모달(`#authModalOverlay`, `journal.js`)에서 탭으로 전환합니다.
 - 인증·DB는 **Supabase**(Vercel Marketplace로 연동, `vercel integration add supabase`)를 씁니다. 서버 API 없이 브라우저에서 Supabase JS 클라이언트(`supabase-client.js`)를 직접 호출합니다.
-- 비밀번호 찾기: 재설정 메일의 링크는 `auth-callback.html`로 돌아와 새 비밀번호를 입력받습니다. Supabase 대시보드의 Authentication → URL Configuration에 `Site URL`/`Redirect URLs`를 등록해 두어야 합니다(1회성 대시보드 설정).
+- 비밀번호 찾기: 재설정 메일의 링크는 `auth-callback.html`로 돌아와 새 비밀번호를 입력받습니다. Supabase 대시보드의 Authentication → URL Configuration에 `Site URL`/`Redirect URLs`를 등록해 두어야 합니다(1회성 대시보드 설정). 배포 주소가 `https://josik.kr/timer`이므로 콜백 주소는 `https://josik.kr/timer/auth-callback.html`입니다.
 - Supabase 기본 SMTP는 시간당 발송량이 적어 테스트 중 금방 소진될 수 있습니다. 프로덕션에서 메일이 자주 필요하면 커스텀 SMTP 연결을 검토합니다.
 
 ### 9-2. 조식 일지 작성 (가입 회원 전용)
