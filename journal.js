@@ -17,6 +17,7 @@ const journalModalOverlay = document.getElementById("journalModalOverlay");
 const journalModalClose = document.getElementById("journalModalClose");
 const journalForm = document.getElementById("journalForm");
 const journalDateInput = document.getElementById("journalDate");
+const journalTimeInput = document.getElementById("journalTime");
 const journalSettingsSummary = document.getElementById("journalSettingsSummary");
 const journalMemoInput = document.getElementById("journalMemo");
 const journalFormMessage = document.getElementById("journalFormMessage");
@@ -188,10 +189,18 @@ function todayDateString() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/* 24시간 형식 HH:MM (예: 06:30, 18:20) */
+function nowTimeString() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
+
 /* 호흡 화면에서 설정한 값을 그대로 가져와 보여준다(3장 데이터 모델) */
 function prefillJournalForm() {
   journalFormMessage.hidden = true;
   journalDateInput.value = todayDateString();
+  journalTimeInput.value = nowTimeString();
   journalMemoInput.value = "";
   const s = window.danjeonSettings || {};
   journalSettingsSummary.textContent =
@@ -205,6 +214,7 @@ journalForm.addEventListener("submit", async (event) => {
   const { error } = await supabase.from("journal_entries").insert({
     user_id: currentSession.user.id,
     practice_date: journalDateInput.value,
+    practice_time: journalTimeInput.value,
     breath_start: s.breathStart,
     breath_target: s.breathTarget,
     total_minutes: s.totalMinutes,
@@ -244,9 +254,10 @@ async function refreshDashboard() {
   if (!currentSession) return;
   const { data, error } = await supabase
     .from("journal_entries")
-    .select("practice_date, total_minutes, breath_start, breath_target, memo, created_at")
+    .select("practice_date, practice_time, total_minutes, breath_start, breath_target, memo, created_at")
     .eq("user_id", currentSession.user.id)
-    .order("practice_date", { ascending: false });
+    .order("practice_date", { ascending: false })
+    .order("practice_time", { ascending: false });
 
   if (error) {
     toast(`일지를 불러오지 못했어요: ${error.message}`, 4000);
@@ -340,7 +351,8 @@ function renderList(entries) {
     li.className = "journal-list-item";
     const header = document.createElement("div");
     header.className = "journal-list-header";
-    header.textContent = `${entry.practice_date} · 호흡 ${entry.breath_start}→${entry.breath_target}초 · ${entry.total_minutes}분`;
+    const timeLabel = entry.practice_time ? ` ${entry.practice_time.slice(0, 5)}` : "";
+    header.textContent = `${entry.practice_date}${timeLabel} · 호흡 ${entry.breath_start}→${entry.breath_target}초 · ${entry.total_minutes}분`;
     li.appendChild(header);
     if (entry.memo) {
       const memo = document.createElement("div");

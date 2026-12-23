@@ -517,11 +517,16 @@ function schedulerTick() {
   const elapsedSeconds = Math.floor(virtualNowMs / 1000);
   const remaining = Math.max(0, totalSeconds - elapsedSeconds);
   document.getElementById("status-time").textContent = formatHMS(remaining);
-  document.getElementById("status-breath").textContent = `호흡 ${displayCursor.breathN}초`;
 
   const posSeconds = Math.floor((virtualNowMs - displayCursor.breathStartElapsedMs) / 1000);
   const isInhale = posSeconds < displayCursor.breathN;
   setPhaseText(isInhale ? "숨을 들이 쉽니다." : "숨을 내쉽니다.");
+
+  /* 호흡 초수를 그 단계 안에서 매초 카운트다운해 들숨/날숨 참고용으로 보여준다.
+   * 단계가 끝나면(카운트다운이 끝나면) 다음 단계의 현재 설정 초수로 다시 시작한다. */
+  const phaseElapsed = isInhale ? posSeconds : posSeconds - displayCursor.breathN;
+  const remainingInPhase = displayCursor.breathN - phaseElapsed;
+  document.getElementById("status-breath").textContent = `호흡 ${remainingInPhase}초`;
 
   if (elapsedSeconds !== lastLoggedSecond) {
     lastLoggedSecond = elapsedSeconds;
