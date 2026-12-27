@@ -215,7 +215,7 @@ Object.keys(SETTING_DEFS).forEach(updateDisplay);
  * 3단계: 상태 관리(대기 / 수련 중 / 일시정지)와 카운트다운
  * 4단계: 틱·톡 소리를 AudioContext.currentTime 기준으로 미리 예약 재생하고,
  *        일시정지 시 예약된 소리를 모두 취소한다.
- * 5단계: 호흡 길이를 1초씩 단계적으로 높이고, 올라갈 때마다 단계 심벌즈를 울린다.
+ * 5단계: 호흡 길이를 1초씩 단계적으로 높이고, 올라갈 때마다 단계 죽비를 울린다.
  * 6단계: 총 수련 시간이 끝나면 종료 차임벨을 울린다.
  * 7단계: 화면 켜짐 유지와 설정 저장은 파일 맨 아래에 따로 둔다.
  * ==================================================================== */
@@ -253,7 +253,7 @@ const TICK_FREQ = 880; // 틱(들숨): 높은 음
 const TOK_FREQ = 440; // 톡(날숨): 낮은 음
 const TICK_PEAK_GAIN = 0.6;
 const TOK_PEAK_GAIN = 0.85; // 톡을 틱보다 크게
-const STEP_CYMBAL_PEAK_GAIN = 0.5; // 단계 심벌즈 크기. 더 약하게/크게 하려면 이 값만 바꾼다
+const STEP_JUKBI_GAIN = 0.9; // 단계 죽비 크기. 더 약하게/크게 하려면 이 값만 바꾼다
 
 /* 합성음이 마음에 들지 않을 때를 대비한 교체용 파일(8장). 있으면 이 파일을 대신 재생한다. */
 let stepBellBuffer = null;
@@ -296,7 +296,7 @@ function ensureAudioContext() {
   return audioCtx;
 }
 
-/* 디코딩된 파일(AudioBuffer)을 예약 재생한다. 틱·심벌즈와 같은 취소 체계(scheduledNodes)를 함께 쓴다. */
+/* 디코딩된 파일(AudioBuffer)을 예약 재생한다. 틱·죽비와 같은 취소 체계(scheduledNodes)를 함께 쓴다. */
 function playBufferAt(buffer, time, gainValue) {
   const src = audioCtx.createBufferSource();
   src.buffer = buffer;
@@ -335,61 +335,64 @@ function playClick(time, isInhale) {
   };
 }
 
-/* 심벌즈 합성에 쓰는 1초 길이의 백색 잡음. 한 번만 만들어 재사용한다. */
-let cymbalNoiseBuffer = null;
+/* 죽비 소리를 한 번만 합성해 두고 재사용한다.
+ * 갈라진 대나무 두 쪽이 몇 ms 간격으로 맞부딪치는 "짝" 소리(잡음)에,
+ * 속이 빈 대나무의 짧은 울림(감쇠 사인파)과 선방의 옅은 잔향을 섞는다. */
+let jukbiBuffer = null;
 
-function getCymbalNoiseBuffer() {
-  if (!cymbalNoiseBuffer) {
-    cymbalNoiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
-    const data = cymbalNoiseBuffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  }
-  return cymbalNoiseBuffer;
+function getJukbiBuffer() {
+  if (jukbiBuffer) return jukbiBuffer;
+  const sr = audioCtx.sampleRate;
+  const length = Math.floor(sr * 0.5);
+  const dry = new Float32Array(length);
+
+  // [시작(초), 세기, 감쇠(초)] — 두 쪽이 연달아 부딪치는 타격
+  const slaps = [[0, 1, 0.012], [0.007, 0.75, 0.016], [0.017, 0.35, 0.022]];
+  // [주파수, 세기, 감쇠(초)] — 대나무 몸통의 울림
+  const bodyModes = [[720, 0.5, 0.032], [1310, 0.45, 0.024], [2280, 0.3, 0.015]];
+
+  slaps.forEach(([start, level, decay]) => {
+    const from = Math.floor(start * sr);
+    let low = 0;
+    let smooth = 0;
+    for (let i = from; i < length; i++) {
+      const t = (i - from) / sr;
+      const white = Math.random() * 2 - 1;
+      // 약 900~5000Hz만 남겨 쇳소리 없이 마른 나무 소리가 나게 한다
+      smooth += (1 - Math.exp((-2 * Math.PI * 5000) / sr)) * (white - smooth);
+      low += (1 - Math.exp((-2 * Math.PI * 900) / sr)) * (smooth - low);
+      let v = (smooth - low) * 1.6 * Math.exp(-t / decay);
+      bodyModes.forEach(([freq, amp, modeDecay]) => {
+        v += amp * Math.sin(2 * Math.PI * freq * t) * Math.exp(-t / modeDecay);
+      });
+      dry[i] += v * level;
+    }
+  });
+
+  // 짧은 반사음 몇 개로 조용한 방에서 울리는 느낌을 더한다
+  const out = new Float32Array(length);
+  const echoes = [[0, 1], [0.031, 0.16], [0.053, 0.11], [0.083, 0.07], [0.127, 0.04]];
+  echoes.forEach(([delay, level]) => {
+    const offset = Math.floor(delay * sr);
+    for (let i = offset; i < length; i++) out[i] += dry[i - offset] * level;
+  });
+
+  let peak = 0;
+  for (let i = 0; i < length; i++) peak = Math.max(peak, Math.abs(out[i]));
+  jukbiBuffer = audioCtx.createBuffer(1, length, sr);
+  const data = jukbiBuffer.getChannelData(0);
+  for (let i = 0; i < length; i++) data[i] = out[i] / peak;
+  return jukbiBuffer;
 }
 
-/* 단계 심벌즈: 호흡 초수가 올라갈 때 새 초수의 첫 틱과 같은 시점에 울린다(5-2).
- * 고역 잡음("치익")에 서로 배음이 맞지 않는 금속성 음을 섞고, 1초 안쪽으로 약하게 울리고 사라진다.
+/* 단계 죽비: 호흡 초수가 올라갈 때 새 초수의 첫 틱과 같은 시점에 한 번 내리친다(5-2).
  * assets/step-bell.mp3가 있으면 합성음 대신 그 파일을 재생한다(8장). */
-function playStepCymbal(time) {
+function playStepJukbi(time) {
   if (stepBellBuffer) {
     playBufferAt(stepBellBuffer, time, 0.9);
     return;
   }
-  const cymbalGain = audioCtx.createGain();
-  cymbalGain.gain.setValueAtTime(0.0001, time);
-  cymbalGain.gain.exponentialRampToValueAtTime(STEP_CYMBAL_PEAK_GAIN, time + 0.005);
-  cymbalGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.95);
-  cymbalGain.connect(masterGain);
-
-  const highpass = audioCtx.createBiquadFilter();
-  highpass.type = "highpass";
-  highpass.frequency.value = 4000;
-  highpass.connect(cymbalGain);
-
-  const noise = audioCtx.createBufferSource();
-  noise.buffer = getCymbalNoiseBuffer();
-  noise.connect(highpass);
-
-  const metalGain = audioCtx.createGain();
-  metalGain.gain.value = 0.12;
-  metalGain.connect(highpass);
-  const partials = [2140, 3170, 4230, 5410, 6790, 8210].map((freq) => {
-    const osc = audioCtx.createOscillator();
-    osc.type = "square";
-    osc.frequency.setValueAtTime(freq, time);
-    osc.connect(metalGain);
-    return osc;
-  });
-
-  [noise, ...partials].forEach((osc) => {
-    osc.start(time);
-    osc.stop(time + 0.98);
-    const entry = { osc, gain: cymbalGain, time };
-    scheduledNodes.push(entry);
-    osc.onended = () => {
-      scheduledNodes = scheduledNodes.filter((n) => n !== entry);
-    };
-  });
+  playBufferAt(getJukbiBuffer(), time, STEP_JUKBI_GAIN);
 }
 
 /* 종 하나의 배음을 섞은 톤. 종료 차임벨의 아르페지오 음 하나하나를 만드는 데 쓴다. */
@@ -483,29 +486,29 @@ let displayCursor = { breathStartElapsedMs: 0, breathN: settings.breathStart, is
 let nextSoundElapsedMs = 0; // 아직 예약하지 않은 다음 틱/톡 소리의 가상 경과 시간(ms)
 
 /* cursor를 targetElapsedMs 시점까지 완료된 호흡만큼 전진시킨다.
- * 초수가 오르면 onStepUp(newN)을 호출해 단계 심벌즈(5-2)를 알린다.
- * 단, 시작(재개) 직후 첫 호흡이 끝나며 오르는 경우는 초수만 올리고 심벌즈는 울리지 않는다.
+ * 초수가 오르면 onStepUp(newN)을 호출해 단계 죽비(5-2)를 알린다.
+ * 단, 시작(재개) 직후 첫 호흡이 끝나며 오르는 경우는 초수만 올리고 죽비는 울리지 않는다.
  * 높이기 시간이 짧아 첫 호흡 만에 올라갈 때, 시작하자마자 전환 소리가 나는 것을 막기 위함이다. */
 function advanceCursorTo(cursor, targetElapsedMs, onStepUp) {
   while (cursor.breathStartElapsedMs + cursor.breathN * 2 * 1000 <= targetElapsedMs) {
     const newStart = cursor.breathStartElapsedMs + cursor.breathN * 2 * 1000;
     const newN = computeBreathSeconds(newStart);
     const steppedUp = newN > cursor.breathN;
-    const suppressCymbal = cursor.isFirstBreath;
+    const suppressJukbi = cursor.isFirstBreath;
     cursor.breathStartElapsedMs = newStart;
     cursor.breathN = newN;
     cursor.isFirstBreath = false;
-    if (steppedUp && onStepUp && !suppressCymbal) onStepUp(newN);
+    if (steppedUp && onStepUp && !suppressJukbi) onStepUp(newN);
   }
 }
 
 function schedulerTick() {
   if (!audioCtx) return;
 
-  // 1) 오디오 클록 기준으로 룩어헤드 범위 안의 틱·톡·단계 심벌즈를 미리 예약한다
+  // 1) 오디오 클록 기준으로 룩어헤드 범위 안의 틱·톡·단계 죽비를 미리 예약한다
   while (nextSoundElapsedMs < totalSeconds * 1000 && audioTimeFor(nextSoundElapsedMs) < audioCtx.currentTime + SCHEDULE_AHEAD_SECONDS) {
     advanceCursorTo(audioCursor, nextSoundElapsedMs, () => {
-      playStepCymbal(audioTimeFor(nextSoundElapsedMs)); // 새 초수의 첫 틱과 같은 시점(5-3)
+      playStepJukbi(audioTimeFor(nextSoundElapsedMs)); // 새 초수의 첫 틱과 같은 시점(5-3)
     });
     const idxInBreath = Math.round((nextSoundElapsedMs - audioCursor.breathStartElapsedMs) / 1000);
     const isInhale = idxInBreath < audioCursor.breathN;
@@ -517,7 +520,7 @@ function schedulerTick() {
   // 시작 직후 첫 틱 전의 짧은 선행 구간에는 가상 경과 시간이 음수가 될 수 있어 0으로 고정한다.
   const virtualNowMs = Math.max(0, virtualElapsedMs());
   advanceCursorTo(displayCursor, virtualNowMs, (newN) => {
-    console.log(`[단계] 호흡 길이가 ${newN}초로 늘었습니다 — 단계 심벌즈.`);
+    console.log(`[단계] 호흡 길이가 ${newN}초로 늘었습니다 — 단계 죽비.`);
   });
 
   const elapsedSeconds = Math.floor(virtualNowMs / 1000);
