@@ -216,7 +216,7 @@ Object.keys(SETTING_DEFS).forEach(updateDisplay);
  * 4단계: 틱·톡 소리를 AudioContext.currentTime 기준으로 미리 예약 재생하고,
  *        일시정지 시 예약된 소리를 모두 취소한다.
  * 5단계: 호흡 길이를 1초씩 단계적으로 높이고, 올라갈 때마다 단계 범종 소리를 울린다.
- * 6단계: 총 수련 시간이 끝나면 종료 차임벨을 울린다.
+ * 6단계: 총 수련 시간이 끝나면 종료 범종을 울린다.
  * 7단계: 화면 켜짐 유지와 설정 저장은 파일 맨 아래에 따로 둔다.
  * ==================================================================== */
 
@@ -255,6 +255,9 @@ const TICK_PEAK_GAIN = 0.6;
 const TOK_PEAK_GAIN = 0.85; // 톡을 틱보다 크게
 const STEP_BELL_GAIN = 0.45; // 단계 범종 크기. 더 약하게/크게 하려면 이 값만 바꾼다
 const TARGET_BELL_GAIN = 0.72; // 목표 초수에 도달했을 때의 범종 크기. 단계 범종보다 조금 크게
+const END_BELL_GAIN = 1.2; // 종료 범종 크기. 모든 소리 중 가장 크게
+const STEP_BELL_SECONDS = 2.5; // 단계 범종이 울리는 길이(초)
+const END_BELL_SECONDS = 9; // 종료 범종이 울리는 길이(초)
 
 /* 합성음이 마음에 들지 않을 때를 대비한 교체용 파일(8장). 있으면 이 파일을 대신 재생한다. */
 let stepBellBuffer = null;
@@ -294,7 +297,9 @@ function ensureAudioContext() {
     audioCtx.resume();
   }
   loadCustomAudioFiles();
-  getTempleBellBuffer(); // 수련 중에 박자가 밀리지 않도록 미리 합성해 둔다
+  // 수련 중에 박자가 밀리지 않도록 범종 소리를 미리 합성해 둔다
+  getTempleBellBuffer(STEP_BELL_SECONDS);
+  getTempleBellBuffer(END_BELL_SECONDS);
   return audioCtx;
 }
 
@@ -338,32 +343,32 @@ function playClick(time, isInhale) {
   };
 }
 
-/* 절의 범종 소리를 한 번만 합성해 두고 재사용한다.
+/* 절의 범종 소리를 길이별로 한 번만 합성해 두고 재사용한다. 길수록 여운이 천천히 사라진다.
  * 나무 당목이 종을 치는 둔하고 부드러운 "데—" 소리 뒤로 낮은 울림이 은은하게 사라진다.
  * 각 배음을 진동수가 아주 조금 다른 두 음으로 만들어, 범종 특유의 "웅— 웅—" 하는 맥놀이를 낸다. */
-let templeBellBuffer = null;
+const templeBellBuffers = {};
 
-function getTempleBellBuffer() {
-  if (templeBellBuffer) return templeBellBuffer;
+function getTempleBellBuffer(seconds) {
+  if (templeBellBuffers[seconds]) return templeBellBuffers[seconds];
   const sr = audioCtx.sampleRate;
-  const length = Math.floor(sr * 4);
-  templeBellBuffer = audioCtx.createBuffer(1, length, sr);
-  const data = templeBellBuffer.getChannelData(0);
+  const length = Math.floor(sr * seconds);
+  const buffer = audioCtx.createBuffer(1, length, sr);
+  const data = buffer.getChannelData(0);
 
-  // [주파수(Hz), 세기, 감쇠(초), 맥놀이(Hz)] — 휴대폰 스피커는 110Hz를 거의 못 내므로 290Hz대 울림을 함께 살린다
+  // [주파수(Hz), 세기, 감쇠(전체 길이에 대한 비율), 맥놀이(Hz)] — 휴대폰 스피커는 110Hz를 거의 못 내므로 290Hz대 울림을 함께 살린다
   const partials = [
-    [110, 0.8, 1.5, 0.9],
-    [289, 1, 1.2, 1.3],
-    [437, 0.35, 0.7, 1.7],
-    [610, 0.16, 0.4, 0],
-    [905, 0.06, 0.18, 0],
+    [110, 0.8, 0.375, 0.9],
+    [289, 1, 0.3, 1.3],
+    [437, 0.35, 0.175, 1.7],
+    [610, 0.16, 0.1, 0],
+    [905, 0.06, 0.045, 0],
   ];
   partials.forEach(([freq, level, decay, beat]) => {
     const w1 = 2 * Math.PI * freq;
     const w2 = 2 * Math.PI * (freq + beat);
     for (let i = 0; i < length; i++) {
       const t = i / sr;
-      data[i] += level * Math.exp(-t / decay) * (0.65 * Math.sin(w1 * t) + 0.35 * Math.sin(w2 * t));
+      data[i] += level * Math.exp(-t / (decay * seconds)) * (0.65 * Math.sin(w1 * t) + 0.35 * Math.sin(w2 * t));
     }
   });
 
@@ -383,56 +388,23 @@ function getTempleBellBuffer() {
     peak = Math.max(peak, Math.abs(data[i]));
   }
   for (let i = 0; i < length; i++) data[i] /= peak;
-  return templeBellBuffer;
+  templeBellBuffers[seconds] = buffer;
+  return buffer;
 }
 
 /* 단계 범종: 호흡 초수가 올라갈 때 새 초수의 첫 틱과 같은 시점에 한 번 울린다(5-2).
  * 목표 초수에 도달한 순간(높이기 시간이 끝난 지점)에는 같은 소리를 조금 더 크게 울려 구분한다.
  * assets/step-bell.mp3가 있으면 합성음 대신 그 파일을 재생한다(8장). */
 function playStepBell(time, reachedTarget) {
-  const entry = playBufferAt(stepBellBuffer || getTempleBellBuffer(), time, reachedTarget ? TARGET_BELL_GAIN : STEP_BELL_GAIN);
+  const entry = playBufferAt(stepBellBuffer || getTempleBellBuffer(STEP_BELL_SECONDS), time, reachedTarget ? TARGET_BELL_GAIN : STEP_BELL_GAIN);
   entry.stopWhileRinging = true; // 여운이 길어 일시정지할 때 울리는 중이어도 멈춘다
 }
 
-/* 종 하나의 배음을 섞은 톤. 종료 차임벨의 아르페지오 음 하나하나를 만드는 데 쓴다. */
-function playBellTone(time, freq, decaySeconds, peakGain) {
-  const toneGain = audioCtx.createGain();
-  toneGain.gain.setValueAtTime(0.0001, time);
-  toneGain.gain.exponentialRampToValueAtTime(peakGain, time + 0.015);
-  toneGain.gain.exponentialRampToValueAtTime(0.0001, time + decaySeconds);
-  toneGain.connect(masterGain);
-
-  [1, 2.01, 3.0].forEach((mult, idx) => {
-    const osc = audioCtx.createOscillator();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(freq * mult, time);
-    const harmonicGain = audioCtx.createGain();
-    harmonicGain.gain.value = idx === 0 ? 1 : 0.35 / idx;
-    osc.connect(harmonicGain).connect(toneGain);
-    osc.start(time);
-    osc.stop(time + decaySeconds + 0.1);
-
-    const entry = { osc, gain: harmonicGain, time };
-    scheduledNodes.push(entry);
-    osc.onended = () => {
-      scheduledNodes = scheduledNodes.filter((n) => n !== entry);
-    };
-  });
-}
-
-/* 종료 차임벨: 총 수련 시간이 끝났을 때 한 번, 다른 모든 소리보다 크게 울린다(5-2).
- * 도·미·솔·도를 차례로 쌓는 아르페지오로, 전체가 4~6초에 걸쳐 은은하게 사라진다.
+/* 종료 범종: 총 수련 시간이 끝났을 때 한 번, 단계 범종과 같은 종을 더 길고 크게 울린다(5-2).
  * assets/end-chime.mp3가 있으면 합성음 대신 그 파일을 재생한다(8장). */
-function playEndChime(time) {
-  if (endChimeBuffer) {
-    playBufferAt(endChimeBuffer, time, 1.1);
-    return;
-  }
-  const arpeggio = [523.25, 659.25, 783.99, 1046.5]; // 도 미 솔 도
-  const noteGap = 0.22;
-  arpeggio.forEach((freq, i) => {
-    playBellTone(time + i * noteGap, freq, 5.5, 0.95);
-  });
+function playEndBell(time) {
+  const entry = playBufferAt(endChimeBuffer || getTempleBellBuffer(END_BELL_SECONDS), time, END_BELL_GAIN);
+  entry.stopWhileRinging = true; // 여운이 남았을 때 새 수련을 시작하면 멈춘다
 }
 
 /* 일시정지 시 아직 울리지 않은 예약 소리를 전부 취소하고, 울리는 중인 범종의 여운도 멈춘다(5-4) */
@@ -583,6 +555,7 @@ function beginBreathAt(elapsedMs) {
 
 function startPractice() {
   ensureAudioContext(); // 2장: 첫 소리는 사용자가 시작 버튼을 누른 뒤 생성/재개
+  cancelScheduledSounds(); // 지난 수련의 종료 범종이 아직 울리고 있으면 멈춘다
   totalSeconds = settings.totalMinutes * 60;
   elapsedBeforePauseMs = 0;
 
@@ -636,11 +609,11 @@ function resetToIdle() {
 function finishPractice() {
   clearInterval(schedulerHandle);
   cancelScheduledSounds(); // 호흡 도중이라도 틱·톡을 즉시 멈춘다(5-4)
-  playEndChime(audioCtx.currentTime); // ...그리고 종료 차임벨을 울린다
+  playEndBell(audioCtx.currentTime); // ...그리고 종료 범종을 울린다
   state = "idle";
   applyStateUI();
   document.getElementById("status-time").textContent = formatHMS(0);
-  console.log("[상태] 자동 종료 — 수련을 마쳤습니다. (종료 차임벨)");
+  console.log("[상태] 자동 종료 — 수련을 마쳤습니다. (종료 범종)");
   showToast("수련을 마쳤습니다", 4000);
   setTimeout(() => {
     document.getElementById("status-time").textContent = formatHMS(settings.totalMinutes * 60);
