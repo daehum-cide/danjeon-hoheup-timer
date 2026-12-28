@@ -109,47 +109,110 @@
     </div>
   </div>
 
-  <!-- 9장: 조식 일지 작성 + 대시보드 (가입 회원 전용) -->
+  <!-- 9장: 조식 일지. 대시보드, 지난 일지, 직접 쓰기 (가입 회원 전용) -->
   <div class="modal-overlay" id="journalModalOverlay" hidden>
-    <div class="modal journal-modal">
-      <div class="modal-header">
-        <h2 class="modal-title">조식 일지</h2>
-        <button type="button" class="modal-close" id="journalModalClose" aria-label="닫기">×</button>
-      </div>
-      <div class="tab-group">
-        <button type="button" class="tab-btn active" data-journal-tab="write">직접 쓰기</button>
-        <button type="button" class="tab-btn" data-journal-tab="dashboard">대시보드</button>
+    <div class="journal-view" role="dialog" aria-modal="true" aria-labelledby="journalViewTitle">
+      <div class="journal-top">
+        <div class="journal-title-row">
+          <h2 id="journalViewTitle">조식 일지</h2>
+          <button type="button" id="journalModalClose">타이머로</button>
+        </div>
+        <div class="journal-tabs">
+          <button type="button" data-journal-tab="dashboard">대시보드</button>
+          <button type="button" data-journal-tab="list">지난 일지</button>
+          <button type="button" data-journal-tab="write">직접 쓰기</button>
+        </div>
       </div>
 
-      <div class="journal-panel" data-journal-panel="write">
+      <div class="journal-load" id="journalLoad" role="status" hidden>
+        <p id="journalLoadText"></p>
+        <button type="button" class="btn-save" id="journalRetry">다시 불러오기</button>
+      </div>
+
+      <div data-journal-panel="dashboard" hidden>
+        <section class="breath-section">
+          <h3 class="breath-headline" id="breathHeadline"></h3>
+          <div class="breath-circle" id="breathCircle" role="img">
+            <div class="breath-halo" id="breathHalo"></div>
+            <div class="breath-ring"></div>
+            <div class="breath-ring breath-ring-past" id="breathPast"></div>
+            <div class="breath-core"><strong id="breathNow"></strong><span id="breathNowLabel"></span></div>
+          </div>
+          <div class="breath-legend" id="breathLegend"></div>
+          <p class="on-dark-note" id="breathNote"></p>
+        </section>
+
+        <section class="growth-section">
+          <h3>호흡 성장</h3>
+          <div class="growth-ranges" id="growthRanges" role="group" aria-label="기간">
+            <button type="button" data-range="week">1주</button>
+            <button type="button" data-range="quarter">3개월</button>
+            <button type="button" data-range="year">1년</button>
+          </div>
+          <div class="growth-selected" aria-live="polite">
+            <span id="growthWhen"></span>
+            <strong id="growthText"></strong>
+          </div>
+          <div class="growth-bars" id="growthBars"></div>
+          <div class="growth-ticks" id="growthTicks" aria-hidden="true"></div>
+          <p class="on-dark-note">막대를 누르면 그때의 기록이 보입니다.</p>
+          <p class="on-dark-note" id="growthPlannedNote">테두리만 있는 막대는 도달 기록이 없는 일지의 목표 초수입니다.</p>
+        </section>
+
+        <section class="cream-section">
+          <div class="section-head">
+            <h3 id="calendarTitle"></h3>
+            <strong id="calendarStreak"></strong>
+          </div>
+          <div class="calendar-week" aria-hidden="true"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
+          <div class="calendar-days" id="calendarDays"></div>
+          <p class="calendar-text" id="calendarText" aria-live="polite"></p>
+          <div class="calendar-foot">
+            <button type="button" class="link-btn" id="calendarPrev">이전 달</button>
+            <span class="calendar-scale" role="img" aria-label="색이 짙을수록 오래 수련한 날">적음<i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i>많음</span>
+            <button type="button" class="link-btn" id="calendarNext">다음 달</button>
+          </div>
+        </section>
+
+        <section class="cream-section">
+          <h3>수련 시간</h3>
+          <dl class="time-list">
+            <div><dt>이번 주</dt><dd id="sumWeek"></dd></div>
+            <div><dt>이번 달<span id="sumMonthDetail"></span></dt><dd id="sumMonth"></dd></div>
+            <div><dt>전체</dt><dd id="sumTotal"></dd></div>
+          </dl>
+        </section>
+
+        <section class="cream-section">
+          <h3>최근 일지</h3>
+          <div id="recentEntry"></div>
+          <button type="button" class="btn-save" id="showAllEntries">지난 일지 모두 보기</button>
+        </section>
+      </div>
+
+      <div data-journal-panel="list" hidden>
+        <div class="journal-find">
+          <label for="journalSearch">일지 검색</label>
+          <input id="journalSearch" type="search" placeholder="예: 어깨, 따뜻" autocomplete="off" />
+          <div class="mood-group" id="journalMoods" role="group" aria-label="수련 후 마음으로 거르기"></div>
+        </div>
+        <section class="cream-section">
+          <p class="journal-count" id="journalCount" aria-live="polite"></p>
+          <div id="journalList"></div>
+          <button type="button" class="btn-save" id="journalMore">일지 더 보기</button>
+        </section>
+      </div>
+
+      <div class="journal-write" data-journal-panel="write" hidden>
         <p class="journal-hint">앱으로 한 수련은 끝나면 자동으로 기록됩니다. 앱 없이 수련한 날에만 여기에 쓰세요.</p>
         <form class="journal-form" id="journalForm">
           <label>날짜 <input type="date" id="journalDate" required /></label>
           <label>시작 시간 <input type="time" id="journalTime" required /></label>
           <div class="journal-settings-summary" id="journalSettingsSummary"></div>
           <label>메모 <textarea id="journalMemo" rows="4" placeholder="오늘 수련 소감을 적어 보세요."></textarea></label>
-          <button type="submit" class="btn-primary">저장</button>
+          <button type="submit" class="btn-save">저장</button>
         </form>
         <p class="auth-message" id="journalFormMessage" hidden></p>
-      </div>
-
-      <div class="journal-panel" data-journal-panel="dashboard" hidden>
-        <div class="journal-summary-cards">
-          <div class="summary-card">
-            <span class="summary-label">이번 주</span>
-            <span class="summary-value" id="sumWeek">0분</span>
-          </div>
-          <div class="summary-card">
-            <span class="summary-label">이번 달</span>
-            <span class="summary-value" id="sumMonth">0분</span>
-          </div>
-          <div class="summary-card">
-            <span class="summary-label">총 누적</span>
-            <span class="summary-value" id="sumTotal">0분</span>
-          </div>
-        </div>
-        <canvas id="journalChart" height="160"></canvas>
-        <ul class="journal-list" id="journalList"></ul>
       </div>
     </div>
   </div>
@@ -192,9 +255,9 @@
 
   <script src="practice-log.js"></script>
   <script src="app.js"></script>
-  <script src="assets/chart.min.js"></script>
   <script type="module" src="supabase-client.js"></script>
   <script type="module" src="practice-sync.js"></script>
+  <script type="module" src="dashboard.js"></script>
   <script type="module" src="journal.js"></script>
 
   <!-- Vercel Web Analytics: 방문자 통계는 Vercel 대시보드에서 확인합니다 -->

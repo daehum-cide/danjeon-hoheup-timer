@@ -2,7 +2,7 @@
  * 인터넷이 없으면 practice-log.js의 보관함에 남겨 두었다가 다음에 올린다. */
 import { supabase } from "./supabase-client.js";
 
-const MIND_OPTIONS = ["산란함", "무거움", "보통", "차분함", "맑음"];
+export const MIND_OPTIONS = ["산란함", "무거움", "보통", "차분함", "맑음"];
 const BODY_OPTIONS = ["아랫배가 따뜻함", "손발이 따뜻함", "어깨가 뭉침", "다리가 저림", "졸림", "느낌 없음"];
 
 let session = null;

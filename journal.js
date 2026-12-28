@@ -1,6 +1,7 @@
 /* 9장: 회원가입/로그인/비밀번호 찾기 + 조식 일지 작성/대시보드 */
 import { supabase, onAuthChange, signIn, signUp, signOut, requestPasswordReset } from "./supabase-client.js";
-import { flushPracticeQueue, formatDuration, onPracticeSaved, openPracticeNotes } from "./practice-sync.js";
+import { flushPracticeQueue, onPracticeSaved } from "./practice-sync.js";
+import { renderEntries, resetDashboard } from "./dashboard.js";
 
 function toast(message, duration) {
   if (typeof window.showToast === "function") window.showToast(message, duration);
@@ -23,19 +24,21 @@ const journalSettingsSummary = document.getElementById("journalSettingsSummary")
 const journalMemoInput = document.getElementById("journalMemo");
 const journalFormMessage = document.getElementById("journalFormMessage");
 
-const sumWeekEl = document.getElementById("sumWeek");
-const sumMonthEl = document.getElementById("sumMonth");
-const sumTotalEl = document.getElementById("sumTotal");
-const journalListEl = document.getElementById("journalList");
-const journalChartCanvas = document.getElementById("journalChart");
+const journalLoad = document.getElementById("journalLoad");
+const journalLoadText = document.getElementById("journalLoadText");
+const journalRetry = document.getElementById("journalRetry");
 
 let currentSession = null;
-let journalChart = null;
+let loadedFor = null; // 화면에 일지가 그려져 있는 회원의 id
 
 /* ---------- 로그인 상태 ---------- */
 onAuthChange((session) => {
   currentSession = session;
   renderAuthStatus();
+  if (loadedFor && loadedFor !== session?.user.id) {
+    loadedFor = null;
+    resetDashboard();
+  }
 });
 
 function renderAuthStatus() {
@@ -156,9 +159,9 @@ document.querySelector('[data-auth-form="reset"]').addEventListener("submit", as
 
 /* ---------- 조식 일지 작성 + 대시보드 모달 ---------- */
 function openJournalModal() {
-  switchJournalTab("dashboard"); // 수련은 자동으로 기록되므로 대시보드를 먼저 보여준다
   prefillJournalForm();
   journalModalOverlay.hidden = false;
+  switchJournalTab("dashboard"); // 수련은 자동으로 기록되므로 대시보드를 먼저 보여준다
 }
 
 function closeJournalModal() {
@@ -170,14 +173,19 @@ journalModalOverlay.addEventListener("click", (event) => {
   if (event.target === journalModalOverlay) closeJournalModal();
 });
 
+let journalTab = "dashboard";
+
 function switchJournalTab(tab) {
   document.querySelectorAll("[data-journal-tab]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.journalTab === tab);
+    btn.setAttribute("aria-current", String(btn.dataset.journalTab === tab));
   });
   document.querySelectorAll("[data-journal-panel]").forEach((panel) => {
     panel.hidden = panel.dataset.journalPanel !== tab;
   });
-  if (tab === "dashboard") refreshDashboard();
+  journalTab = tab;
+  journalModalOverlay.querySelector(".journal-view").scrollTop = 0;
+  if (tab === "write") journalLoad.hidden = true;
+  else refreshDashboard();
 }
 
 document.querySelectorAll("[data-journal-tab]").forEach((btn) => {
@@ -234,176 +242,69 @@ journalForm.addEventListener("submit", async (event) => {
   toast("조식 일지를 저장했어요.");
 });
 
-/* ---------- 대시보드: 주간/월간/총 집계 + 추세 그래프 + 일지 목록 ---------- */
-function parseLocalDate(dateStr) {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  return new Date(y, m - 1, d);
-}
-
-function startOfWeek(date) {
-  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const day = (d.getDay() + 6) % 7; // 월요일 = 0
-  d.setDate(d.getDate() - day);
-  return d;
-}
-
-function startOfMonth(date) {
-  return new Date(date.getFullYear(), date.getMonth(), 1);
-}
-
-/* 자동 기록은 실제로 수련한 시간, 직접 쓴 일지는 적어 둔 계획 시간으로 센다 */
-function practicedMinutes(entry) {
-  return entry.actual_seconds == null ? entry.total_minutes : Math.floor(entry.actual_seconds / 60);
-}
-
-/* 소감을 저장하거나 밀린 기록이 올라가면 열려 있는 대시보드를 새로 그린다 */
+/* ---------- 대시보드와 지난 일지: 불러오기(그리기는 dashboard.js) ---------- */
+/* 소감을 저장하거나 밀린 기록이 올라가면 열려 있는 화면을 새로 그린다 */
 onPracticeSaved(() => {
-  const panel = document.querySelector('[data-journal-panel="dashboard"]');
-  if (!journalModalOverlay.hidden && !panel.hidden) setTimeout(refreshDashboard, 0);
+  if (!journalModalOverlay.hidden && journalTab !== "write") setTimeout(refreshDashboard, 0);
 });
+
+document.getElementById("showAllEntries").addEventListener("click", () => switchJournalTab("list"));
+journalRetry.addEventListener("click", refreshDashboard);
+
+const LOAD_SIZE = 1000; // Supabase가 한 번에 돌려주는 최대 행 수
+
+async function loadEntries(userId) {
+  const all = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from("journal_entries")
+      .select("*")
+      .eq("user_id", userId)
+      .order("practice_date", { ascending: false })
+      .order("practice_time", { ascending: false })
+      .order("id")
+      .range(all.length, all.length + LOAD_SIZE - 1);
+    if (error) throw error;
+    all.push(...data);
+    if (data.length < LOAD_SIZE) return all;
+  }
+}
+
+/* 아직 불러온 일지가 없을 때만 빈 화면 대신 안내를 보여준다 */
+function showLoad(text, canRetry) {
+  journalLoadText.textContent = text;
+  journalRetry.hidden = !canRetry;
+  journalLoad.hidden = false;
+  document.querySelectorAll('[data-journal-panel="dashboard"], [data-journal-panel="list"]').forEach((panel) => {
+    panel.hidden = true;
+  });
+}
+
+let refreshCount = 0;
 
 async function refreshDashboard() {
   if (!currentSession) return;
-  await flushPracticeQueue(); // 기기에 남은 기록이 있으면 먼저 올린다
-  if (!currentSession) return;
-  const { data, error } = await supabase
-    .from("journal_entries")
-    .select("*")
-    .eq("user_id", currentSession.user.id)
-    .order("practice_date", { ascending: false })
-    .order("practice_time", { ascending: false });
+  const userId = currentSession.user.id;
+  const turn = ++refreshCount;
+  if (loadedFor !== userId) showLoad("일지를 불러오고 있습니다.", false);
 
-  if (error) {
-    toast(`일지를 불러오지 못했어요: ${error.message}`, 4000);
+  let entries;
+  try {
+    await flushPracticeQueue(); // 기기에 남은 기록이 있으면 먼저 올린다
+    entries = await loadEntries(userId);
+  } catch (error) {
+    console.warn("[일지] 불러오지 못했습니다.", error.message);
+    if (turn !== refreshCount || journalTab === "write") return;
+    if (loadedFor === userId) toast("새 일지를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.", 4000);
+    else showLoad("일지를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 불러와 주세요.", true);
     return;
   }
+  if (turn !== refreshCount || currentSession?.user.id !== userId) return; // 더 새로운 요청이 있거나 회원이 바뀌었다
 
-  renderSummary(data);
-  renderChart(data);
-  renderList(data);
-}
-
-function renderSummary(entries) {
-  const now = new Date();
-  const weekStart = startOfWeek(now);
-  const monthStart = startOfMonth(now);
-
-  let weekSum = 0;
-  let monthSum = 0;
-  let totalSum = 0;
-
-  entries.forEach((entry) => {
-    const date = parseLocalDate(entry.practice_date);
-    const minutes = practicedMinutes(entry);
-    totalSum += minutes;
-    if (date >= weekStart) weekSum += minutes;
-    if (date >= monthStart) monthSum += minutes;
-  });
-
-  sumWeekEl.textContent = `${weekSum}분`;
-  sumMonthEl.textContent = `${monthSum}분`;
-  sumTotalEl.textContent = `${totalSum}분`;
-}
-
-function renderChart(entries) {
-  if (typeof window.Chart === "undefined") return;
-
-  /* 날짜별로 합산한 뒤 날짜 오름차순으로 정렬해 추세를 보여준다 */
-  const byDate = new Map();
-  entries.forEach((entry) => {
-    byDate.set(entry.practice_date, (byDate.get(entry.practice_date) || 0) + practicedMinutes(entry));
-  });
-  const sortedDates = Array.from(byDate.keys()).sort();
-  const labels = sortedDates;
-  const values = sortedDates.map((d) => byDate.get(d));
-
-  if (journalChart) {
-    journalChart.data.labels = labels;
-    journalChart.data.datasets[0].data = values;
-    journalChart.update();
-    return;
-  }
-
-  journalChart = new window.Chart(journalChartCanvas, {
-    type: "line",
-    data: {
-      labels,
-      datasets: [
-        {
-          label: "수련 시간(분)",
-          data: values,
-          borderColor: "#1c2a5e",
-          backgroundColor: "rgba(28, 42, 94, 0.15)",
-          tension: 0.25,
-          fill: true,
-          pointRadius: 3,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      scales: {
-        y: { beginAtZero: true },
-      },
-      plugins: {
-        legend: { display: false },
-      },
-    },
-  });
-}
-
-function renderList(entries) {
-  journalListEl.innerHTML = "";
-  if (entries.length === 0) {
-    const li = document.createElement("li");
-    li.className = "journal-list-empty";
-    li.textContent = "아직 기록된 일지가 없어요.";
-    journalListEl.appendChild(li);
-    return;
-  }
-  entries.forEach((entry) => {
-    const li = document.createElement("li");
-    li.className = "journal-list-item";
-    const header = document.createElement("div");
-    header.className = "journal-list-header";
-    const timeLabel = entry.practice_time ? ` ${entry.practice_time.slice(0, 5)}` : "";
-    header.textContent = `${entry.practice_date}${timeLabel} · 호흡 ${entry.breath_start}→${entry.breath_target}초 · ${practicedMinutes(entry)}분`;
-    li.appendChild(header);
-    if (entry.actual_seconds != null) {
-      const facts = document.createElement("div");
-      facts.className = "journal-list-facts";
-      facts.textContent =
-        `${entry.completed ? "완주" : `${entry.total_minutes}분 가운데 멈춤`} · ` +
-        `${entry.reached_seconds}초 도달, ${formatDuration(entry.held_seconds)} 유지 · 호흡 ${entry.breath_count}번`;
-      li.appendChild(facts);
-    }
-    const feelings = [
-      entry.mind_before && `수련 전 ${entry.mind_before}`,
-      entry.mind_after && `수련 후 ${entry.mind_after}`,
-      entry.focus && `집중도 ${entry.focus}`,
-      ...(entry.body_feelings || []),
-    ].filter(Boolean);
-    if (feelings.length) {
-      const line = document.createElement("div");
-      line.className = "journal-list-facts";
-      line.textContent = feelings.join(", ");
-      li.appendChild(line);
-    }
-    if (entry.memo) {
-      const memo = document.createElement("div");
-      memo.className = "journal-list-memo";
-      memo.textContent = entry.memo;
-      li.appendChild(memo);
-    }
-    /* 소감 항목이 DB에 추가된 뒤에만 고칠 수 있다(9-4) */
-    if ("mind_after" in entry) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "link-btn journal-list-edit";
-      btn.textContent = entry.memo || feelings.length ? "소감 고치기" : "소감 쓰기";
-      btn.addEventListener("click", () => openPracticeNotes(entry));
-      li.appendChild(btn);
-    }
-    journalListEl.appendChild(li);
+  renderEntries(entries);
+  loadedFor = userId;
+  journalLoad.hidden = true;
+  document.querySelectorAll("[data-journal-panel]").forEach((panel) => {
+    panel.hidden = panel.dataset.journalPanel !== journalTab;
   });
 }

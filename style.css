@@ -6,6 +6,7 @@
   --ink: #2a2a2a;
   --primary-btn: #d8d8d8;
   --row-btn: #d9d9d9;
+  --glow: #f0b45a;
 }
 
 * {
@@ -389,8 +390,7 @@ body {
   padding: 4px 8px;
 }
 
-.auth-modal,
-.journal-modal {
+.auth-modal {
   overflow-y: auto;
 }
 
@@ -460,92 +460,12 @@ body {
   color: #a8491d;
 }
 
-.journal-panel {
-  padding: 0 20px 20px;
-}
-
 .journal-settings-summary {
   font-size: 0.9rem;
   color: #666;
   background: #f5f2e6;
   border-radius: 8px;
   padding: 10px 12px;
-}
-
-.journal-summary-cards {
-  display: flex;
-  gap: 10px;
-  margin: 18px 0 16px;
-}
-
-.summary-card {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 12px 6px;
-  border-radius: 10px;
-  background: #f5f2e6;
-}
-
-.summary-label {
-  font-size: 0.8rem;
-  color: #777;
-}
-
-.summary-value {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--navy);
-}
-
-.journal-list {
-  list-style: none;
-  margin: 16px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-height: 220px;
-  overflow-y: auto;
-}
-
-.journal-list-item {
-  padding: 10px 12px;
-  border: 1px solid #e3e3e3;
-  border-radius: 8px;
-  background: #fafafa;
-}
-
-.journal-list-header {
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.journal-list-memo {
-  margin-top: 4px;
-  font-size: 0.85rem;
-  color: #555;
-  white-space: pre-wrap;
-}
-
-.journal-list-empty {
-  color: #888;
-  font-size: 0.9rem;
-  text-align: center;
-  padding: 20px 0;
-}
-
-.journal-list-facts {
-  margin-top: 4px;
-  font-size: 0.85rem;
-  color: #555;
-}
-
-.journal-list-edit {
-  min-height: 44px;
-  font-size: 0.9rem;
 }
 
 .journal-hint {
@@ -726,4 +646,575 @@ body {
   z-index: 200;
   max-width: 90%;
   text-align: center;
+}
+
+/* 9-3장: 조식 일지 화면(대시보드, 지난 일지, 직접 쓰기) */
+.journal-view {
+  width: 100%;
+  max-width: 480px;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  background: var(--cream);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.journal-view h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.journal-view button {
+  font-family: inherit;
+}
+
+.journal-view button:focus-visible,
+.journal-view input:focus-visible {
+  outline: 3px solid var(--glow);
+  outline-offset: 2px;
+}
+
+.journal-view [hidden] {
+  display: none !important;
+}
+
+.journal-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0 20px;
+  background: var(--navy-dark);
+  color: #fff;
+}
+
+.journal-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+}
+
+.journal-title-row h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.journal-title-row button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 0.95rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.journal-tabs {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid #3a4680;
+}
+
+.journal-tabs button {
+  min-height: 44px;
+  padding: 3px 0 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: #c3cae6;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.journal-tabs button[aria-current="true"] {
+  border-bottom-color: var(--glow);
+  color: #fff;
+  font-weight: 700;
+}
+
+.journal-load {
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.on-dark-note {
+  margin: 12px 0 0;
+  font-size: 0.88rem;
+  color: #dfe3f3;
+}
+
+.on-dark-note:empty {
+  display: none;
+}
+
+/* 호흡 원: 지름이 호흡 초수에 비례한다 */
+.breath-section {
+  padding: 28px 20px;
+  background: var(--navy-dark);
+  color: #fff;
+}
+
+.journal-view .breath-headline {
+  font-size: 1.62rem;
+  line-height: 1.35;
+}
+
+.breath-circle {
+  position: relative;
+  width: 270px;
+  height: 270px;
+  margin: 24px auto 0;
+}
+
+.breath-halo,
+.breath-ring,
+.breath-core {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.breath-halo {
+  background: radial-gradient(circle, var(--glow) 0%, #b9813a 34%, #4a3c4c 68%, var(--navy) 100%);
+  animation: breathe 6s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    transform: scale(0.72);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breath-halo {
+    animation: none;
+  }
+}
+
+.breath-ring {
+  border: 2px solid var(--glow);
+}
+
+.breath-ring-past {
+  border: 2px dashed #fff;
+}
+
+.breath-core {
+  inset: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--navy-dark);
+}
+
+.breath-core strong {
+  font-size: 2.3rem;
+  line-height: 1;
+}
+
+.breath-core span {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: #dfe3f3;
+}
+
+.breath-legend {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 18px;
+  font-size: 0.88rem;
+  color: #dfe3f3;
+}
+
+.breath-legend:empty {
+  display: none;
+}
+
+.breath-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-past::before,
+.legend-now::before {
+  content: "";
+  width: 18px;
+  border-top: 2px dashed #fff;
+}
+
+.legend-now::before {
+  border-top: 2px solid var(--glow);
+}
+
+/* 호흡 성장 */
+.growth-section {
+  padding: 26px 20px 24px;
+  background: var(--navy);
+  color: #fff;
+}
+
+.growth-ranges {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.growth-ranges button,
+.mood-btn {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid #8b97c9;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.growth-ranges button[aria-pressed="true"],
+.mood-btn[aria-pressed="true"] {
+  background: #fff;
+  color: var(--navy);
+}
+
+.growth-selected {
+  margin-top: 20px;
+}
+
+.growth-selected span {
+  display: block;
+  font-size: 0.88rem;
+  color: #dfe3f3;
+}
+
+.growth-selected strong {
+  font-size: 1.2rem;
+}
+
+.growth-bars,
+.growth-ticks {
+  display: flex;
+  gap: 4px;
+}
+
+.growth-bars {
+  height: 164px;
+  margin-top: 8px;
+  border-bottom: 1px solid #8b97c9;
+}
+
+.growth-bar {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.growth-value {
+  font-size: 0.8rem;
+  line-height: 1;
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.growth-bar[aria-pressed="true"] .growth-value {
+  visibility: visible;
+}
+
+.growth-fill {
+  width: 100%;
+  max-width: 22px;
+  border-radius: 4px 4px 0 0;
+  background: #8f98c2;
+}
+
+.growth-bar[aria-pressed="true"] .growth-fill {
+  background: var(--glow);
+}
+
+.growth-fill.growth-fill-planned {
+  border: 2px solid #8f98c2;
+  border-bottom: 0;
+  background: none;
+}
+
+.growth-bar[aria-pressed="true"] .growth-fill-planned {
+  border-color: var(--glow);
+  background: none;
+}
+
+.growth-ticks {
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: #dfe3f3;
+}
+
+.growth-ticks span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 수련 달력, 수련 시간, 최근 일지 */
+.cream-section {
+  padding: 32px 20px 0;
+}
+
+.cream-section:last-child {
+  padding-bottom: 36px;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.section-head strong {
+  color: var(--navy);
+}
+
+.calendar-week,
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 5px;
+  text-align: center;
+}
+
+.calendar-week {
+  margin-top: 16px;
+  font-size: 0.82rem;
+  color: #5a503a;
+}
+
+.calendar-day {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: var(--navy-dark);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.level-0 {
+  background: none;
+  box-shadow: inset 0 0 0 1px #a89a6c;
+  color: #5a503a;
+}
+
+.level-1 {
+  background: #b7bace;
+}
+
+.level-2 {
+  background: #8f98c2;
+}
+
+.level-3 {
+  background: #43528c;
+  color: #fff;
+}
+
+.level-4 {
+  background: var(--navy);
+  color: #fff;
+}
+
+.calendar-day:disabled {
+  box-shadow: none;
+  color: #7a6f50;
+  cursor: default;
+}
+
+.calendar-day[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px #a8641a;
+}
+
+.calendar-text {
+  margin: 14px 0 0;
+  font-weight: 700;
+}
+
+.calendar-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.calendar-foot .link-btn {
+  min-height: 44px;
+  font-size: 0.95rem;
+}
+
+.calendar-foot .link-btn:disabled {
+  visibility: hidden;
+}
+
+.calendar-scale {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: #5a503a;
+}
+
+.calendar-scale i {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.time-list {
+  margin: 8px 0 0;
+}
+
+.time-list div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #cdbf93;
+}
+
+.time-list div:last-child {
+  border-bottom: 0;
+}
+
+.time-list dt span {
+  display: block;
+  font-size: 0.88rem;
+  color: #5a503a;
+}
+
+.time-list dd {
+  margin: 0;
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.entry-card {
+  position: relative;
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #fbf7ea;
+}
+
+.journal-view .entry-card h3 {
+  padding-right: 76px;
+  font-size: 1rem;
+}
+
+.entry-card p {
+  margin: 0;
+}
+
+.entry-card .entry-facts {
+  font-size: 0.88rem;
+  color: #5a503a;
+}
+
+.entry-card .entry-memo {
+  margin-top: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.entry-card .entry-feelings {
+  margin-top: 8px;
+  font-size: 0.88rem;
+  color: var(--navy);
+}
+
+.entry-edit {
+  position: absolute;
+  top: 6px;
+  right: 16px;
+  min-height: 44px;
+  font-size: 0.95rem;
+}
+
+.journal-view .btn-save {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+}
+
+/* 지난 일지 */
+.journal-find {
+  padding: 22px 20px 24px;
+  background: var(--navy-dark);
+  color: #fff;
+}
+
+.journal-find label {
+  font-weight: 700;
+}
+
+.journal-find input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.mood-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.mood-btn {
+  flex: 1 0 auto;
+  padding: 0 12px;
+  border-radius: 22px;
+  font-size: 0.95rem;
+}
+
+.journal-count {
+  margin: 0;
+  font-weight: 700;
+}
+
+[data-journal-panel="list"] .cream-section {
+  padding-top: 24px;
+}
+
+/* 직접 쓰기 */
+.journal-write {
+  padding: 0 20px 24px;
+}
+
+.journal-write .journal-form {
+  padding: 18px 0;
+}
+
+.journal-write .auth-message {
+  margin: 0;
 }
