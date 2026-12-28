@@ -21,7 +21,7 @@ npx serve .
 - 호흡 길이를 설정한 "높이기 시간" 동안 1초씩 단계적으로 상승, 오를 때마다 단계 죽비 소리
 - 종료 차임벨
 - 대기 → 수련 중 ⇄ 일시정지 → 종료 상태 흐름, 일시정지 중 "처음으로" 되돌리기
-- 화면 켜짐 유지 (Screen Wake Lock API)
+- 수련 중 화면 켜짐 유지 (Screen Wake Lock API)
 - 마지막 설정값 저장 (localStorage)
 - PWA — 홈 화면 설치, 오프라인 지원 (manifest.json, sw.js)
 

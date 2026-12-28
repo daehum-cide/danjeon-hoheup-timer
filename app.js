@@ -568,6 +568,7 @@ function applyStateUI() {
     setPhaseText("");
     settingsListEl.classList.add("settings-disabled");
   }
+  syncWakeLock(); // 수련 중에만 화면 켜짐 유지(2장)
 }
 
 /* 새 호흡 구간을 지금 시점(가상 경과 ms)에서 다시 시작하도록 초기화한다 */
@@ -658,10 +659,12 @@ secondaryBtn.addEventListener("click", () => {
 
 /* ========================================================================
  * 7단계: 화면 켜짐 유지 (2장)
- * 앱이 열려 있는 동안 항상(수련 중이 아닐 때도) 화면이 꺼지지 않게 한다.
+ * 수련 중(running)에만 화면이 꺼지지 않게 한다. 대기·일시정지·종료 상태에서는
+ * 잠금을 풀어 기기의 화면 꺼짐·잠금 설정이 평소대로 작동하게 한다.
  * ==================================================================== */
 
 let wakeLock = null;
+let wakeLockPending = false;
 let wakeLockUnsupportedNoticeShown = false;
 
 function notifyWakeLockUnsupported() {
@@ -670,46 +673,64 @@ function notifyWakeLockUnsupported() {
   showToast("이 브라우저는 화면 켜짐 유지를 지원하지 않아요. 휴대폰 화면 자동 꺼짐 시간을 늘려 주세요.", 6000);
 }
 
-async function requestWakeLock() {
+function shouldHoldWakeLock() {
+  return state === "running" && document.visibilityState === "visible";
+}
+
+/* 현재 상태에 맞춰 잠금을 얻거나 푼다. 상태가 바뀔 때마다 applyStateUI()에서 부른다. */
+async function syncWakeLock() {
+  if (!shouldHoldWakeLock()) {
+    if (wakeLock) {
+      const lock = wakeLock;
+      wakeLock = null;
+      lock.release().catch(() => {});
+    }
+    return;
+  }
+  if (wakeLock || wakeLockPending) return;
   if (!("wakeLock" in navigator)) {
     notifyWakeLockUnsupported();
     return;
   }
+
+  wakeLockPending = true;
   try {
-    wakeLock = await navigator.wakeLock.request("screen");
+    const lock = await navigator.wakeLock.request("screen");
     console.log("[화면 켜짐 유지] 잠금을 획득했습니다.");
-    wakeLock.addEventListener("release", () => {
+    lock.addEventListener("release", () => {
       console.log("[화면 켜짐 유지] 잠금이 풀렸습니다.");
-      wakeLock = null;
+      if (wakeLock === lock) wakeLock = null;
     });
+    wakeLock = lock.released ? null : lock;
   } catch (e) {
-    // 탭이 보이지 않는 등의 이유로 실패하면, 사용자가 화면을 처음 누를 때 다시 시도한다
+    // 실패하면 사용자가 화면을 다음에 누를 때 다시 시도한다
     console.log("[화면 켜짐 유지] 요청 실패 — 화면을 누르면 다시 시도합니다.", e.message);
-    bindWakeLockRetryOnFirstTouch();
+    bindWakeLockRetryOnNextTouch();
+    return;
+  } finally {
+    wakeLockPending = false;
   }
+
+  // 요청을 기다리는 사이에 일시정지하거나 화면을 전환했으면 지금 상태에 다시 맞춘다
+  if (shouldHoldWakeLock() !== Boolean(wakeLock)) syncWakeLock();
 }
 
 let wakeLockRetryBound = false;
-function bindWakeLockRetryOnFirstTouch() {
+function bindWakeLockRetryOnNextTouch() {
   if (wakeLockRetryBound) return;
   wakeLockRetryBound = true;
-  const retry = () => {
-    document.removeEventListener("pointerdown", retry);
-    wakeLockRetryBound = false;
-    if (!wakeLock) requestWakeLock();
-  };
-  document.addEventListener("pointerdown", retry, { once: true });
+  document.addEventListener(
+    "pointerdown",
+    () => {
+      wakeLockRetryBound = false;
+      syncWakeLock();
+    },
+    { once: true }
+  );
 }
 
-/* 다른 앱에 갔다 돌아오면 잠금이 풀리므로 다시 보일 때 재요청한다 */
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && !wakeLock) {
-    requestWakeLock();
-  }
-});
-
-/* 앱을 열 때 요청 */
-requestWakeLock();
+/* 다른 앱에 갔다 돌아오면 잠금이 풀리므로, 수련 중이면 다시 보일 때 재요청한다 */
+document.addEventListener("visibilitychange", syncWakeLock);
 
 /* ========================================================================
  * 8단계: PWA (홈 화면 설치, 오프라인)
