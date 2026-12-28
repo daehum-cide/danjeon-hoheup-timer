@@ -117,11 +117,12 @@
         <button type="button" class="modal-close" id="journalModalClose" aria-label="닫기">×</button>
       </div>
       <div class="tab-group">
-        <button type="button" class="tab-btn active" data-journal-tab="write">일지 작성</button>
+        <button type="button" class="tab-btn active" data-journal-tab="write">직접 쓰기</button>
         <button type="button" class="tab-btn" data-journal-tab="dashboard">대시보드</button>
       </div>
 
       <div class="journal-panel" data-journal-panel="write">
+        <p class="journal-hint">앱으로 한 수련은 끝나면 자동으로 기록됩니다. 앱 없이 수련한 날에만 여기에 쓰세요.</p>
         <form class="journal-form" id="journalForm">
           <label>날짜 <input type="date" id="journalDate" required /></label>
           <label>시작 시간 <input type="time" id="journalTime" required /></label>
@@ -153,11 +154,47 @@
     </div>
   </div>
 
+  <!-- 9-2장: 수련 직후 기록 (가입 회원 전용) -->
+  <div class="modal-overlay" id="practiceModalOverlay" hidden>
+    <div class="modal practice-modal" role="dialog" aria-modal="true" aria-labelledby="practiceModalTitle">
+      <div class="practice-head">
+        <button type="button" class="modal-close" id="practiceModalClose" aria-label="닫기">×</button>
+        <h2 id="practiceModalTitle">수련을 마쳤습니다</h2>
+        <p id="practiceStatus" aria-live="polite"></p>
+        <dl id="practiceFacts"></dl>
+      </div>
+      <form class="practice-form" id="practiceForm">
+        <fieldset class="choice-group">
+          <legend>수련 전 마음</legend>
+          <div data-choices="mind_before"></div>
+        </fieldset>
+        <fieldset class="choice-group">
+          <legend>수련 후 마음</legend>
+          <div data-choices="mind_after"></div>
+        </fieldset>
+        <fieldset class="choice-group">
+          <legend>집중도 (1 자주 흩어짐, 5 온전히 머묾)</legend>
+          <div data-choices="focus"></div>
+        </fieldset>
+        <fieldset class="choice-group choice-group-wrap">
+          <legend>몸의 느낌 (여러 개 선택)</legend>
+          <div data-choices="body_feelings"></div>
+        </fieldset>
+        <label>한 줄 소감 <textarea id="practiceMemo" rows="3" placeholder="오늘 수련은 어땠나요?"></textarea></label>
+        <p class="auth-message auth-message-error" id="practiceMessage" hidden></p>
+        <button type="submit" class="btn-save">일지에 저장</button>
+        <button type="button" class="link-btn practice-later" id="practiceLater">소감은 나중에 쓰기</button>
+      </form>
+    </div>
+  </div>
+
   <div class="toast" id="toast" hidden></div>
 
+  <script src="practice-log.js"></script>
   <script src="app.js"></script>
   <script src="assets/chart.min.js"></script>
   <script type="module" src="supabase-client.js"></script>
+  <script type="module" src="practice-sync.js"></script>
   <script type="module" src="journal.js"></script>
 
   <!-- Vercel Web Analytics: 방문자 통계는 Vercel 대시보드에서 확인합니다 -->

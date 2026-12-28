@@ -1,5 +1,6 @@
 /* 9장: 회원가입/로그인/비밀번호 찾기 + 조식 일지 작성/대시보드 */
 import { supabase, onAuthChange, signIn, signUp, signOut, requestPasswordReset } from "./supabase-client.js";
+import { flushPracticeQueue, formatDuration, onPracticeSaved, openPracticeNotes } from "./practice-sync.js";
 
 function toast(message, duration) {
   if (typeof window.showToast === "function") window.showToast(message, duration);
@@ -155,7 +156,7 @@ document.querySelector('[data-auth-form="reset"]').addEventListener("submit", as
 
 /* ---------- 조식 일지 작성 + 대시보드 모달 ---------- */
 function openJournalModal() {
-  switchJournalTab("write");
+  switchJournalTab("dashboard"); // 수련은 자동으로 기록되므로 대시보드를 먼저 보여준다
   prefillJournalForm();
   journalModalOverlay.hidden = false;
 }
@@ -250,11 +251,24 @@ function startOfMonth(date) {
   return new Date(date.getFullYear(), date.getMonth(), 1);
 }
 
+/* 자동 기록은 실제로 수련한 시간, 직접 쓴 일지는 적어 둔 계획 시간으로 센다 */
+function practicedMinutes(entry) {
+  return entry.actual_seconds == null ? entry.total_minutes : Math.floor(entry.actual_seconds / 60);
+}
+
+/* 소감을 저장하거나 밀린 기록이 올라가면 열려 있는 대시보드를 새로 그린다 */
+onPracticeSaved(() => {
+  const panel = document.querySelector('[data-journal-panel="dashboard"]');
+  if (!journalModalOverlay.hidden && !panel.hidden) setTimeout(refreshDashboard, 0);
+});
+
 async function refreshDashboard() {
+  if (!currentSession) return;
+  await flushPracticeQueue(); // 기기에 남은 기록이 있으면 먼저 올린다
   if (!currentSession) return;
   const { data, error } = await supabase
     .from("journal_entries")
-    .select("practice_date, practice_time, total_minutes, breath_start, breath_target, memo, created_at")
+    .select("*")
     .eq("user_id", currentSession.user.id)
     .order("practice_date", { ascending: false })
     .order("practice_time", { ascending: false });
@@ -280,9 +294,10 @@ function renderSummary(entries) {
 
   entries.forEach((entry) => {
     const date = parseLocalDate(entry.practice_date);
-    totalSum += entry.total_minutes;
-    if (date >= weekStart) weekSum += entry.total_minutes;
-    if (date >= monthStart) monthSum += entry.total_minutes;
+    const minutes = practicedMinutes(entry);
+    totalSum += minutes;
+    if (date >= weekStart) weekSum += minutes;
+    if (date >= monthStart) monthSum += minutes;
   });
 
   sumWeekEl.textContent = `${weekSum}분`;
@@ -296,7 +311,7 @@ function renderChart(entries) {
   /* 날짜별로 합산한 뒤 날짜 오름차순으로 정렬해 추세를 보여준다 */
   const byDate = new Map();
   entries.forEach((entry) => {
-    byDate.set(entry.practice_date, (byDate.get(entry.practice_date) || 0) + entry.total_minutes);
+    byDate.set(entry.practice_date, (byDate.get(entry.practice_date) || 0) + practicedMinutes(entry));
   });
   const sortedDates = Array.from(byDate.keys()).sort();
   const labels = sortedDates;
@@ -352,13 +367,42 @@ function renderList(entries) {
     const header = document.createElement("div");
     header.className = "journal-list-header";
     const timeLabel = entry.practice_time ? ` ${entry.practice_time.slice(0, 5)}` : "";
-    header.textContent = `${entry.practice_date}${timeLabel} · 호흡 ${entry.breath_start}→${entry.breath_target}초 · ${entry.total_minutes}분`;
+    header.textContent = `${entry.practice_date}${timeLabel} · 호흡 ${entry.breath_start}→${entry.breath_target}초 · ${practicedMinutes(entry)}분`;
     li.appendChild(header);
+    if (entry.actual_seconds != null) {
+      const facts = document.createElement("div");
+      facts.className = "journal-list-facts";
+      facts.textContent =
+        `${entry.completed ? "완주" : `${entry.total_minutes}분 가운데 멈춤`} · ` +
+        `${entry.reached_seconds}초 도달, ${formatDuration(entry.held_seconds)} 유지 · 호흡 ${entry.breath_count}번`;
+      li.appendChild(facts);
+    }
+    const feelings = [
+      entry.mind_before && `수련 전 ${entry.mind_before}`,
+      entry.mind_after && `수련 후 ${entry.mind_after}`,
+      entry.focus && `집중도 ${entry.focus}`,
+      ...(entry.body_feelings || []),
+    ].filter(Boolean);
+    if (feelings.length) {
+      const line = document.createElement("div");
+      line.className = "journal-list-facts";
+      line.textContent = feelings.join(", ");
+      li.appendChild(line);
+    }
     if (entry.memo) {
       const memo = document.createElement("div");
       memo.className = "journal-list-memo";
       memo.textContent = entry.memo;
       li.appendChild(memo);
+    }
+    /* 소감 항목이 DB에 추가된 뒤에만 고칠 수 있다(9-4) */
+    if ("mind_after" in entry) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "link-btn journal-list-edit";
+      btn.textContent = entry.memo || feelings.length ? "소감 고치기" : "소감 쓰기";
+      btn.addEventListener("click", () => openPracticeNotes(entry));
+      li.appendChild(btn);
     }
     journalListEl.appendChild(li);
   });

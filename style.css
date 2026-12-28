@@ -537,6 +537,181 @@ body {
   padding: 20px 0;
 }
 
+.journal-list-facts {
+  margin-top: 4px;
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.journal-list-edit {
+  min-height: 44px;
+  font-size: 0.9rem;
+}
+
+.journal-hint {
+  margin: 18px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #eef3ff;
+  color: var(--navy);
+  font-size: 0.9rem;
+}
+
+/* 9-2장: 수련 직후 기록. 일지 창 위에 뜬다 */
+#practiceModalOverlay {
+  z-index: 110;
+}
+
+.practice-modal {
+  max-height: 92vh;
+  overflow-y: auto;
+  display: block;
+  background: var(--cream);
+}
+
+.practice-head {
+  position: relative;
+  padding: 28px 20px 18px;
+  background: var(--navy-dark);
+  color: #fff;
+}
+
+.practice-head h2 {
+  margin: 0;
+  padding-right: 44px;
+  font-size: 1.5rem;
+}
+
+.practice-head p {
+  margin: 6px 0 0;
+  color: #dfe3f3;
+}
+
+.practice-head .modal-close {
+  position: absolute;
+  top: 16px;
+  right: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  color: #fff;
+}
+
+.practice-head dl {
+  margin: 14px 0 0;
+}
+
+.practice-head dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #3a4680;
+}
+
+.practice-head dl > div:last-child {
+  border-bottom: none;
+}
+
+.practice-head dt {
+  color: #dfe3f3;
+}
+
+.practice-head dd {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.practice-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 22px 20px 24px;
+}
+
+.practice-form label,
+.choice-group legend {
+  font-weight: 700;
+}
+
+.choice-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.choice-group > div {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.choice-group-wrap > div {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice-btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  border: 1px solid var(--navy);
+  border-radius: 8px;
+  background: #fbf7ea;
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.94rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.choice-group-wrap .choice-btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+}
+
+.choice-btn[aria-pressed="true"] {
+  background: var(--navy);
+  color: #fff;
+}
+
+.practice-form textarea {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid #8a7d58;
+  border-radius: 10px;
+  background: #fbf7ea;
+  font: inherit;
+  font-weight: 400;
+}
+
+.practice-form .auth-message {
+  margin: 0;
+}
+
+.btn-save {
+  min-height: 54px;
+  border: none;
+  border-radius: 10px;
+  background: var(--navy);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.practice-later {
+  min-height: 44px;
+  margin-top: -12px;
+}
+
 /* 토스트 */
 .toast {
   position: fixed;

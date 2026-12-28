@@ -443,15 +443,7 @@ function audioTimeFor(elapsedMs) {
  * 목표 초수와 호흡 초수가 같으면(단계 수 0) 높이기 없이 호흡 초수로 고정한다.
  */
 function computeBreathSeconds(elapsedAtBreathStartMs) {
-  const start = settings.breathStart;
-  const target = settings.breathTarget;
-  const stepCount = target - start;
-  if (stepCount <= 0) return start;
-
-  const riseMs = settings.riseMinutes * 60 * 1000;
-  const stepLengthMs = riseMs / stepCount;
-  const steps = Math.floor(elapsedAtBreathStartMs / stepLengthMs);
-  return Math.min(target, start + steps);
+  return breathSecondsAt(settings, elapsedAtBreathStartMs); // 자동 기록(practice-log.js)과 같은 계산을 쓴다
 }
 
 /* 호흡 구간 진행 상태: { breathStartElapsedMs, breathN, isFirstBreath } */
@@ -518,6 +510,8 @@ function schedulerTick() {
     console.log(`[진행] 남음 ${formatHMS(remaining)} · 호흡 ${displayCursor.breathN}초 · ${phase} ${secInPhase}/${displayCursor.breathN}`);
   }
 
+  practiceRecorder.progress(virtualNowMs);
+
   if (remaining <= 0) {
     finishPractice();
   }
@@ -566,6 +560,7 @@ function startPractice() {
 
   lastLoggedSecond = -1;
   beginBreathAt(0);
+  practiceRecorder.start(settings);
   state = "running";
   applyStateUI();
   console.log("[상태] 시작 — 들숨(틱)부터 수련을 시작합니다.");
@@ -577,6 +572,7 @@ function startPractice() {
 function pausePractice() {
   elapsedBeforePauseMs = virtualElapsedMs();
   state = "paused";
+  practiceRecorder.pause(elapsedBeforePauseMs);
   clearInterval(schedulerHandle);
   cancelScheduledSounds();
   applyStateUI();
@@ -601,6 +597,7 @@ function resetToIdle() {
   clearInterval(schedulerHandle);
   cancelScheduledSounds();
   state = "idle";
+  practiceRecorder.end(elapsedBeforePauseMs, false);
   elapsedBeforePauseMs = 0;
   applyStateUI();
   document.getElementById("status-time").textContent = formatHMS(settings.totalMinutes * 60);
@@ -616,6 +613,7 @@ function finishPractice() {
   document.getElementById("status-time").textContent = formatHMS(0);
   console.log("[상태] 자동 종료 — 수련을 마쳤습니다. (종료 범종)");
   showToast("수련을 마쳤습니다", 4000);
+  practiceRecorder.end(totalSeconds * 1000, true); // 로그인한 회원이면 기록 화면이 열린다(9-2)
   setTimeout(() => {
     document.getElementById("status-time").textContent = formatHMS(settings.totalMinutes * 60);
   }, 1500);
@@ -725,3 +723,5 @@ if ("serviceWorker" in navigator && (location.protocol === "http:" || location.p
       });
   });
 }
+
+practiceRecorder.recover(); // 지난번에 앱이 수련 도중 닫혔다면 그때까지를 기록한다(9-2)
