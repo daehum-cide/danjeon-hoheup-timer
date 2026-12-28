@@ -337,46 +337,31 @@ function playClick(time, isInhale) {
 }
 
 /* 물방울 소리를 한 번만 합성해 두고 재사용한다.
- * 물방울이 떨어질 때 물속에 갇힌 공기 방울이 내는 "퐁" 소리(음높이가 살짝 올라가며 사라지는 맑은 사인파)에,
- * 뒤이어 튀는 작은 방울 둘과 고요한 샘에서 울리는 옅은 잔향을 섞는다. */
+ * 물방울 하나가 고요한 물에 떨어지는 낮고 부드러운 "퐁" 소리로, 음높이가 살짝 올라가며 짧게 사라진다.
+ * 요란하지 않도록 뒤따라 튀는 방울이나 잔향은 넣지 않는다. */
 let dropBuffer = null;
 
 function getDropBuffer() {
   if (dropBuffer) return dropBuffer;
   const sr = audioCtx.sampleRate;
-  const length = Math.floor(sr * 0.95);
-  const dry = new Float32Array(length);
-
-  // [시작(초), 세기, 처음 음높이(Hz), 나중 음높이(Hz), 감쇠(초)]
-  // 틱(880Hz, 0.1초)에 묻히지 않도록 더 높은 음을 쓰고, 작은 방울은 틱이 끝난 뒤에 튀게 한다
-  const bubbles = [
-    [0, 1, 1150, 1750, 0.085],
-    [0.13, 0.5, 1700, 2350, 0.06],
-    [0.235, 0.24, 2100, 2800, 0.045],
-  ];
-  bubbles.forEach(([start, level, fromFreq, toFreq, decay]) => {
-    const from = Math.floor(start * sr);
-    let phase = 0;
-    for (let i = from; i < length; i++) {
-      const t = (i - from) / sr;
-      phase += (2 * Math.PI * (toFreq + (fromFreq - toFreq) * Math.exp(-t / 0.03))) / sr;
-      const attack = 1 - Math.exp(-t / 0.002);
-      dry[i] += level * attack * Math.exp(-t / decay) * Math.sin(phase);
-    }
-  });
-
-  const out = new Float32Array(length);
-  const echoes = [[0, 1], [0.067, 0.2], [0.113, 0.15], [0.179, 0.1], [0.271, 0.06], [0.389, 0.03]];
-  echoes.forEach(([delay, level]) => {
-    const offset = Math.floor(delay * sr);
-    for (let i = offset; i < length; i++) out[i] += dry[i - offset] * level;
-  });
-
-  let peak = 0;
-  for (let i = 0; i < length; i++) peak = Math.max(peak, Math.abs(out[i]));
+  const length = Math.floor(sr * 0.4);
+  const fromFreq = 430; // 처음 음높이(Hz)
+  const toFreq = 660; // 나중 음높이(Hz). 틱(880Hz)보다 낮게 둔다
+  const decay = 0.08; // 감쇠(초)
   dropBuffer = audioCtx.createBuffer(1, length, sr);
   const data = dropBuffer.getChannelData(0);
-  for (let i = 0; i < length; i++) data[i] = out[i] / peak;
+
+  let phase = 0;
+  let peak = 0;
+  for (let i = 0; i < length; i++) {
+    const t = i / sr;
+    phase += (2 * Math.PI * (toFreq + (fromFreq - toFreq) * Math.exp(-t / 0.05))) / sr;
+    const attack = 1 - Math.exp(-t / 0.006); // 앞을 둥글려 딱딱한 타격음이 나지 않게 한다
+    const fadeOut = Math.min(1, (length - i) / (sr * 0.1)); // 끝이 툭 끊기지 않게 한다
+    data[i] = attack * Math.exp(-t / decay) * fadeOut * (Math.sin(phase) + 0.1 * Math.sin(2 * phase));
+    peak = Math.max(peak, Math.abs(data[i]));
+  }
+  for (let i = 0; i < length; i++) data[i] /= peak;
   return dropBuffer;
 }
 
