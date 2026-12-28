@@ -4,12 +4,13 @@
 
 ## 사용법
 
-빌드 도구 없이 순수 HTML/CSS/JS로 만들어져 있습니다. `index.html`을 브라우저로 열면 바로 실행됩니다.
+빌드 도구 없이 순수 HTML/CSS/JS로 만들어져 있습니다. 폴더에서 간단한 정적 서버를 띄운 뒤, 표시되는 주소를 브라우저로 엽니다.
 
 ```
-index.html을 더블클릭하거나, 간단한 정적 서버로 엽니다. 예:
 npx serve .
 ```
+
+`index.html`을 더블클릭해서 열면 타이머는 쓸 수 있지만, 로그인·조식 일지와 오프라인 기능은 동작하지 않습니다.
 
 배포 주소는 `https://timer.josik.kr`입니다. `josik.kr` 루트 도메인은 Hostinger의 다른 사이트가 쓰고 있어서, 이 앱은 `timer` 서브도메인을 Vercel에 연결해 둡니다.
 
@@ -24,6 +25,11 @@ npx serve .
 - 수련 중 화면 켜짐 유지 (Screen Wake Lock API)
 - 마지막 설정값 저장 (localStorage)
 - PWA — 홈 화면 설치, 오프라인 지원 (manifest.json, sw.js)
+- 회원가입·로그인·비밀번호 찾기 (이메일과 비밀번호, Supabase)
+- 조식 일지 (회원 전용) — 현재 호흡 설정에 날짜, 시작 시간, 메모를 더해 저장
+- 일지 대시보드 — 이번 주·이번 달·누적 수련 시간, 날짜별 추세 그래프, 일지 목록
+
+타이머는 로그인 없이 쓸 수 있습니다. 로그인과 조식 일지에는 인터넷 연결이 필요합니다.
 
 ## 파일 구조
 
@@ -32,8 +38,11 @@ npx serve .
 | `index.html` | 화면 구조 |
 | `style.css` | 스타일 |
 | `app.js` | 타이머/오디오/설정 로직 |
+| `journal.js` | 로그인 창, 조식 일지, 대시보드 |
+| `supabase-client.js` | Supabase 연결 설정 (공개 키만 포함) |
+| `auth-callback.html` | 비밀번호 재설정 화면 |
 | `manifest.json`, `sw.js` | PWA 설정과 서비스 워커 |
-| `assets/` | 아이콘, 일러스트(`hero.svg`) 등 |
+| `assets/` | 상단 이미지(`heroine.webp`), 앱 아이콘, 그래프 라이브러리(`chart.min.js`) 등 |
 | `images/` | 참고용 스크린샷·다이어그램 |
 
 ## 설정 항목
@@ -48,3 +57,5 @@ npx serve .
 ## 개발 메모
 
 이 프로젝트의 상세 사양(화면 구성, 호흡·소리 규칙, 작업 순서 등)은 [`CLAUDE.md`](./CLAUDE.md)에 정리되어 있습니다. 동작을 바꾸는 작업을 할 때는 이 문서도 함께 갱신합니다.
+
+일지 데이터는 Supabase의 Row Level Security(RLS)로 본인 것만 읽고 쓸 수 있게 보호합니다. 정책을 바꿀 때는 다른 계정으로 조회가 차단되는지 반드시 확인합니다.
