@@ -27,7 +27,7 @@
   - 다른 앱에 갔다 돌아오면 잠금이 풀리므로 수련 중이면 `visibilitychange` 이벤트에서 다시 요청합니다.
   - 지원하지 않는 브라우저에서는 "휴대폰 화면 자동 꺼짐 시간을 늘려 주세요"라는 안내를 한 번 띄웁니다.
 - **설정 저장:** 마지막으로 고른 설정값을 `localStorage`에 저장하고, 앱을 다시 열면 불러옵니다.
-- **오프라인:** manifest와 service worker(`sw.js`)로 홈 화면에 설치할 수 있게 합니다. 비밀번호 재설정 링크가 돌아오는 `auth-callback.html`은 토큰이 캐시에 남지 않도록 캐시 대상에서 제외하고 항상 네트워크로만 처리합니다.
+- **오프라인:** manifest와 service worker(`sw.js`)로 홈 화면에 설치할 수 있게 합니다. 비밀번호 재설정 링크가 돌아오는 `auth-callback.html`은 토큰이 캐시에 남지 않도록 캐시 대상에서 제외하고 항상 네트워크로만 처리합니다. Supabase 응답(일지 데이터 등)도 캐시하지 않습니다. 캐시하면 방금 저장한 일지가 대시보드에 바로 보이지 않습니다.
 - **회원/DB(9장):** Supabase(Vercel Marketplace 연동)를 씁니다. 별도 서버 API 없이 브라우저에서 Supabase JS 클라이언트로 인증과 DB를 직접 호출하고, 데이터 보호는 Postgres **Row Level Security(RLS)**로 강제합니다. `supabase-client.js`에 프로젝트 URL과 공개 anon key를 둡니다(공개값이라 코드에 그대로 두어도 안전하며, 보안은 RLS가 담당).
 
 ## 3. 화면 구성 (메인 화면)

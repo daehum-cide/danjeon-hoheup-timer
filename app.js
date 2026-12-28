@@ -529,6 +529,7 @@ function applyStateUI() {
     secondaryBtn.hidden = true;
     statusPausedEl.hidden = true;
     setPhaseText("");
+    updateDisplay("breathStart"); // 마지막 카운트다운 숫자 대신 설정된 시작 초수를 보여준다(3장)
     settingsListEl.classList.remove("settings-disabled");
   } else if (state === "running") {
     primaryBtn.textContent = "일시정지";
