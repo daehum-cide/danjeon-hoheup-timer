@@ -1,7 +1,7 @@
 "use strict";
 
 /* 8단계: 오프라인에서도 열리도록 앱 껍데기(App Shell)를 캐시해 둔다 */
-const CACHE_NAME = "danjeon-timer-v11";
+const CACHE_NAME = "danjeon-timer-v12";
 const APP_SHELL = [
   "./",
   "index.html",

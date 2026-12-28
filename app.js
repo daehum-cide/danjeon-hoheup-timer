@@ -215,7 +215,7 @@ Object.keys(SETTING_DEFS).forEach(updateDisplay);
  * 3단계: 상태 관리(대기 / 수련 중 / 일시정지)와 카운트다운
  * 4단계: 틱·톡 소리를 AudioContext.currentTime 기준으로 미리 예약 재생하고,
  *        일시정지 시 예약된 소리를 모두 취소한다.
- * 5단계: 호흡 길이를 1초씩 단계적으로 높이고, 올라갈 때마다 단계 물방울 소리를 울린다.
+ * 5단계: 호흡 길이를 1초씩 단계적으로 높이고, 올라갈 때마다 단계 범종 소리를 울린다.
  * 6단계: 총 수련 시간이 끝나면 종료 차임벨을 울린다.
  * 7단계: 화면 켜짐 유지와 설정 저장은 파일 맨 아래에 따로 둔다.
  * ==================================================================== */
@@ -253,8 +253,8 @@ const TICK_FREQ = 880; // 틱(들숨): 높은 음
 const TOK_FREQ = 440; // 톡(날숨): 낮은 음
 const TICK_PEAK_GAIN = 0.6;
 const TOK_PEAK_GAIN = 0.85; // 톡을 틱보다 크게
-const STEP_DROP_GAIN = 0.45; // 단계 물방울 크기. 더 약하게/크게 하려면 이 값만 바꾼다
-const TARGET_DROP_GAIN = 0.72; // 목표 초수에 도달했을 때의 물방울 크기. 단계 물방울보다 조금 크게
+const STEP_BELL_GAIN = 0.45; // 단계 범종 크기. 더 약하게/크게 하려면 이 값만 바꾼다
+const TARGET_BELL_GAIN = 0.72; // 목표 초수에 도달했을 때의 범종 크기. 단계 범종보다 조금 크게
 
 /* 합성음이 마음에 들지 않을 때를 대비한 교체용 파일(8장). 있으면 이 파일을 대신 재생한다. */
 let stepBellBuffer = null;
@@ -294,10 +294,11 @@ function ensureAudioContext() {
     audioCtx.resume();
   }
   loadCustomAudioFiles();
+  getTempleBellBuffer(); // 수련 중에 박자가 밀리지 않도록 미리 합성해 둔다
   return audioCtx;
 }
 
-/* 디코딩된 파일(AudioBuffer)을 예약 재생한다. 틱·물방울과 같은 취소 체계(scheduledNodes)를 함께 쓴다. */
+/* 디코딩된 파일(AudioBuffer)을 예약 재생한다. 틱·범종과 같은 취소 체계(scheduledNodes)를 함께 쓴다. */
 function playBufferAt(buffer, time, gainValue) {
   const src = audioCtx.createBufferSource();
   src.buffer = buffer;
@@ -311,6 +312,7 @@ function playBufferAt(buffer, time, gainValue) {
   src.onended = () => {
     scheduledNodes = scheduledNodes.filter((n) => n !== entry);
   };
+  return entry;
 }
 
 /* 들숨/날숨 1초마다 나는 짧은 클릭음. 틱과 톡은 음높이와 파형을 모두 달리해 귀로 쉽게 구분되게 한다(5-2) */
@@ -336,40 +338,60 @@ function playClick(time, isInhale) {
   };
 }
 
-/* 물방울 소리를 한 번만 합성해 두고 재사용한다.
- * 물방울 하나가 고요한 물에 떨어지는 낮고 부드러운 "퐁" 소리로, 음높이가 살짝 올라가며 짧게 사라진다.
- * 요란하지 않도록 뒤따라 튀는 방울이나 잔향은 넣지 않는다. */
-let dropBuffer = null;
+/* 절의 범종 소리를 한 번만 합성해 두고 재사용한다.
+ * 나무 당목이 종을 치는 둔하고 부드러운 "데—" 소리 뒤로 낮은 울림이 은은하게 사라진다.
+ * 각 배음을 진동수가 아주 조금 다른 두 음으로 만들어, 범종 특유의 "웅— 웅—" 하는 맥놀이를 낸다. */
+let templeBellBuffer = null;
 
-function getDropBuffer() {
-  if (dropBuffer) return dropBuffer;
+function getTempleBellBuffer() {
+  if (templeBellBuffer) return templeBellBuffer;
   const sr = audioCtx.sampleRate;
-  const length = Math.floor(sr * 0.4);
-  const fromFreq = 430; // 처음 음높이(Hz)
-  const toFreq = 660; // 나중 음높이(Hz). 틱(880Hz)보다 낮게 둔다
-  const decay = 0.08; // 감쇠(초)
-  dropBuffer = audioCtx.createBuffer(1, length, sr);
-  const data = dropBuffer.getChannelData(0);
+  const length = Math.floor(sr * 4);
+  templeBellBuffer = audioCtx.createBuffer(1, length, sr);
+  const data = templeBellBuffer.getChannelData(0);
 
-  let phase = 0;
+  // [주파수(Hz), 세기, 감쇠(초), 맥놀이(Hz)] — 휴대폰 스피커는 110Hz를 거의 못 내므로 290Hz대 울림을 함께 살린다
+  const partials = [
+    [110, 0.8, 1.5, 0.9],
+    [289, 1, 1.2, 1.3],
+    [437, 0.35, 0.7, 1.7],
+    [610, 0.16, 0.4, 0],
+    [905, 0.06, 0.18, 0],
+  ];
+  partials.forEach(([freq, level, decay, beat]) => {
+    const w1 = 2 * Math.PI * freq;
+    const w2 = 2 * Math.PI * (freq + beat);
+    for (let i = 0; i < length; i++) {
+      const t = i / sr;
+      data[i] += level * Math.exp(-t / decay) * (0.65 * Math.sin(w1 * t) + 0.35 * Math.sin(w2 * t));
+    }
+  });
+
+  // 당목이 닿는 순간의 둔한 타격음(낮은 잡음)
+  let low = 0;
+  const lowpass = 1 - Math.exp((-2 * Math.PI * 350) / sr);
+  for (let i = 0; i < sr * 0.15; i++) {
+    low += lowpass * (Math.random() * 2 - 1 - low);
+    data[i] += 1.2 * low * Math.exp(-i / sr / 0.03);
+  }
+
   let peak = 0;
   for (let i = 0; i < length; i++) {
-    const t = i / sr;
-    phase += (2 * Math.PI * (toFreq + (fromFreq - toFreq) * Math.exp(-t / 0.05))) / sr;
-    const attack = 1 - Math.exp(-t / 0.006); // 앞을 둥글려 딱딱한 타격음이 나지 않게 한다
-    const fadeOut = Math.min(1, (length - i) / (sr * 0.1)); // 끝이 툭 끊기지 않게 한다
-    data[i] = attack * Math.exp(-t / decay) * fadeOut * (Math.sin(phase) + 0.1 * Math.sin(2 * phase));
+    const attack = 1 - Math.exp(-i / sr / 0.005); // 앞을 둥글려 쇳소리가 나지 않게 한다
+    const fadeOut = Math.min(1, (length - i) / sr); // 마지막 1초 동안 자연스럽게 사라지게 한다
+    data[i] *= attack * fadeOut;
     peak = Math.max(peak, Math.abs(data[i]));
   }
   for (let i = 0; i < length; i++) data[i] /= peak;
-  return dropBuffer;
+  return templeBellBuffer;
 }
 
-/* 단계 물방울: 호흡 초수가 올라갈 때 새 초수의 첫 틱과 같은 시점에 한 번 울린다(5-2).
+/* 단계 범종: 호흡 초수가 올라갈 때 새 초수의 첫 틱과 같은 시점에 한 번 울린다(5-2).
  * 목표 초수에 도달한 순간(높이기 시간이 끝난 지점)에는 같은 소리를 조금 더 크게 울려 구분한다.
  * assets/step-bell.mp3가 있으면 합성음 대신 그 파일을 재생한다(8장). */
-function playStepDrop(time, reachedTarget) {
-  playBufferAt(stepBellBuffer || getDropBuffer(), time, reachedTarget ? TARGET_DROP_GAIN : STEP_DROP_GAIN);
+function playStepBell(time, reachedTarget) {
+  const entry = playBufferAt(stepBellBuffer || getTempleBellBuffer(), time, reachedTarget ? TARGET_BELL_GAIN : STEP_BELL_GAIN);
+  entry.stopWhileRinging = true; // 여운이 길어 일시정지할 때 울리는 중이어도 멈춘다
 }
 
 /* 종 하나의 배음을 섞은 톤. 종료 차임벨의 아르페지오 음 하나하나를 만드는 데 쓴다. */
@@ -413,16 +435,19 @@ function playEndChime(time) {
   });
 }
 
-/* 일시정지 시 아직 울리지 않은 예약 소리를 전부 취소한다(5-4) */
+/* 일시정지 시 아직 울리지 않은 예약 소리를 전부 취소하고, 울리는 중인 범종의 여운도 멈춘다(5-4) */
 function cancelScheduledSounds() {
   const now = audioCtx ? audioCtx.currentTime : 0;
-  scheduledNodes.forEach(({ osc, time }) => {
+  scheduledNodes.forEach(({ osc, gain, time, stopWhileRinging }) => {
     if (time >= now) {
       try {
         osc.stop();
       } catch (e) {
         /* 이미 멈춘 노드는 무시 */
       }
+    } else if (stopWhileRinging) {
+      gain.gain.setTargetAtTime(0, now, 0.02); // 툭 끊기는 잡음이 없도록 아주 짧게 줄인다
+      osc.stop(now + 0.15);
     }
   });
   scheduledNodes = [];
@@ -463,29 +488,29 @@ let displayCursor = { breathStartElapsedMs: 0, breathN: settings.breathStart, is
 let nextSoundElapsedMs = 0; // 아직 예약하지 않은 다음 틱/톡 소리의 가상 경과 시간(ms)
 
 /* cursor를 targetElapsedMs 시점까지 완료된 호흡만큼 전진시킨다.
- * 초수가 오르면 onStepUp(newN)을 호출해 단계 물방울(5-2)을 알린다.
- * 단, 시작(재개) 직후 첫 호흡이 끝나며 오르는 경우는 초수만 올리고 물방울 소리는 울리지 않는다.
+ * 초수가 오르면 onStepUp(newN)을 호출해 단계 범종(5-2)을 알린다.
+ * 단, 시작(재개) 직후 첫 호흡이 끝나며 오르는 경우는 초수만 올리고 범종 소리는 울리지 않는다.
  * 높이기 시간이 짧아 첫 호흡 만에 올라갈 때, 시작하자마자 전환 소리가 나는 것을 막기 위함이다. */
 function advanceCursorTo(cursor, targetElapsedMs, onStepUp) {
   while (cursor.breathStartElapsedMs + cursor.breathN * 2 * 1000 <= targetElapsedMs) {
     const newStart = cursor.breathStartElapsedMs + cursor.breathN * 2 * 1000;
     const newN = computeBreathSeconds(newStart);
     const steppedUp = newN > cursor.breathN;
-    const suppressDrop = cursor.isFirstBreath;
+    const suppressBell = cursor.isFirstBreath;
     cursor.breathStartElapsedMs = newStart;
     cursor.breathN = newN;
     cursor.isFirstBreath = false;
-    if (steppedUp && onStepUp && !suppressDrop) onStepUp(newN);
+    if (steppedUp && onStepUp && !suppressBell) onStepUp(newN);
   }
 }
 
 function schedulerTick() {
   if (!audioCtx) return;
 
-  // 1) 오디오 클록 기준으로 룩어헤드 범위 안의 틱·톡·단계 물방울을 미리 예약한다
+  // 1) 오디오 클록 기준으로 룩어헤드 범위 안의 틱·톡·단계 범종을 미리 예약한다
   while (nextSoundElapsedMs < totalSeconds * 1000 && audioTimeFor(nextSoundElapsedMs) < audioCtx.currentTime + SCHEDULE_AHEAD_SECONDS) {
     advanceCursorTo(audioCursor, nextSoundElapsedMs, (newN) => {
-      playStepDrop(audioTimeFor(nextSoundElapsedMs), newN >= settings.breathTarget); // 새 초수의 첫 틱과 같은 시점(5-3)
+      playStepBell(audioTimeFor(nextSoundElapsedMs), newN >= settings.breathTarget); // 새 초수의 첫 틱과 같은 시점(5-3)
     });
     const idxInBreath = Math.round((nextSoundElapsedMs - audioCursor.breathStartElapsedMs) / 1000);
     const isInhale = idxInBreath < audioCursor.breathN;
@@ -497,7 +522,7 @@ function schedulerTick() {
   // 시작 직후 첫 틱 전의 짧은 선행 구간에는 가상 경과 시간이 음수가 될 수 있어 0으로 고정한다.
   const virtualNowMs = Math.max(0, virtualElapsedMs());
   advanceCursorTo(displayCursor, virtualNowMs, (newN) => {
-    console.log(`[단계] 호흡 길이가 ${newN}초로 늘었습니다 — ${newN >= settings.breathTarget ? "목표 도달 물방울(크게)" : "단계 물방울"}.`);
+    console.log(`[단계] 호흡 길이가 ${newN}초로 늘었습니다 — ${newN >= settings.breathTarget ? "목표 도달 범종(크게)" : "단계 범종"}.`);
   });
 
   const elapsedSeconds = Math.floor(virtualNowMs / 1000);
