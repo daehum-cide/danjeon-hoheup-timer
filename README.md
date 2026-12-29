@@ -48,7 +48,7 @@ npx serve .
 | `dashboard-stats.js` | 대시보드 계산 |
 | `supabase-client.js` | Supabase 연결 설정 (공개 키만 포함) |
 | `auth-callback.html` | 비밀번호 재설정 화면 |
-| `about.html`, `about.css`, `about.js` | 홍보용 소개 페이지(`/about.html`). 건강 효과 연구, 앱 특징, 소리 듣기 |
+| `about.html`, `about.css`, `about.js` | 홍보용 소개 페이지(공개 주소 `https://josik.kr/timer/`, Hostinger에 직접 올림). 건강 효과 연구, 앱 특징, 소리 듣기 |
 | `manifest.json`, `sw.js` | PWA 설정과 서비스 워커 |
 | `supabase/migrations/` | 데이터베이스 변경 SQL (Supabase 대시보드의 SQL Editor에서 실행) |
 | `tests/` | 기록과 대시보드 계산 시험 (`node --test`) |
