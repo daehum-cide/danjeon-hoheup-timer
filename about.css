@@ -1,0 +1,765 @@
+/* 홍보용 소개 페이지(about.html) 전용 스타일. 타이머 앱은 style.css를 쓴다 */
+:root {
+  --night: #02173f; /* heroine.webp의 바탕과 이어지는 색 */
+  --night-deep: #011030;
+  --navy: #1c2a5e;
+  --cream: #efe4c4;
+  --gold: #f0b45a;
+  --mist: #a9b8e6;
+  --ink: #22263a;
+  --display: "Song Myung", "Nanum Myeongjo", "AppleMyungjo", "Batang", serif;
+  --body: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--night);
+  color: #fff;
+  font-family: var(--body);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+img {
+  display: block;
+}
+
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.75rem, 12vw, 5.5rem);
+  line-height: 1.16;
+}
+
+h2 {
+  font-size: clamp(2rem, 8vw, 3.25rem);
+  line-height: 1.28;
+}
+
+h3 {
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.small {
+  font-size: 0.9375rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 0 28px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-gold {
+  background: var(--gold);
+  color: var(--night-deep);
+}
+
+.btn-gold:hover {
+  background: #f7c67c;
+}
+
+.btn-line {
+  border-color: var(--mist);
+  color: #fff;
+}
+
+.btn-line:hover {
+  background: rgba(169, 184, 230, 0.16);
+}
+
+/* 첫 화면. 휴대폰에서는 그림 위쪽 밤하늘에 제목을 얹는다 */
+.hero {
+  overflow: hidden;
+}
+
+.hero-inner {
+  position: relative;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 24px 56px;
+}
+
+.brand {
+  position: relative;
+  z-index: 1;
+  font-weight: 700;
+}
+
+.hero h1 {
+  position: relative;
+  z-index: 1;
+  margin-top: 24px;
+}
+
+.hero-figure {
+  position: relative;
+  width: min(128vw, 620px);
+  margin: calc(min(128vw, 620px) * -0.46) 0 -72px 50%; /* 머리 위 밤하늘 높이만큼 제목 뒤로 올린다 */
+  transform: translateX(-50%);
+}
+
+.hero-figure img {
+  width: 100%;
+  height: auto;
+  -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 84%, transparent);
+  mask-image: linear-gradient(transparent, #000 18%, #000 84%, transparent);
+}
+
+.hero-glow {
+  position: absolute;
+  left: 49%;
+  top: 71.5%;
+  width: 38%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 205, 120, 0.6), rgba(240, 180, 90, 0.2) 45%, transparent 70%);
+  transform: translate(-50%, -50%);
+  mix-blend-mode: screen;
+  animation: breathe 5s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    transform: translate(-50%, -50%) scale(0.55);
+    opacity: 0.35;
+  }
+}
+
+.hero-text {
+  position: relative;
+  max-width: 30em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0 14px;
+}
+
+.hero-text .small {
+  color: var(--mist);
+}
+
+/* 소리 듣기: 틱은 줄 위, 톡은 줄 아래, 범종은 고리로 그린 악보 */
+.listen {
+  padding: 72px 0 80px;
+  background: var(--night-deep);
+}
+
+.listen-intro p {
+  margin: 16px 0 24px;
+  max-width: 32em;
+}
+
+.listen-intro .listen-status {
+  margin: 14px 0 0;
+  min-height: 1.75em;
+  color: var(--mist);
+  font-size: 0.9375rem;
+}
+
+.score {
+  margin: 36px 0 40px;
+}
+
+.score-row {
+  display: grid;
+  grid-template-columns: 3.2rem 1fr;
+  align-items: center;
+}
+
+.score-row b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.5rem;
+}
+
+.score-line {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  height: 96px;
+}
+
+.score-line::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: calc(var(--beats) * 12.5%);
+  border-top: 1px solid #42548f;
+}
+
+.beat {
+  position: relative;
+}
+
+.beat::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 50%;
+  width: 6px;
+  height: 32px;
+  border-radius: 3px 3px 0 0;
+  background: var(--gold);
+  transform-origin: bottom;
+}
+
+.beat-tok::before {
+  top: 50%;
+  bottom: auto;
+  height: 22px;
+  border-radius: 0 0 3px 3px;
+  background: var(--mist);
+  transform-origin: top;
+}
+
+.bell {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.bell-end {
+  left: calc(100% + 3px);
+}
+
+/* 재생하는 동안에는 아직 울리지 않은 음을 흐리게 둔다 */
+.score.playing .beat::before,
+.score.playing .bell {
+  opacity: 0.3;
+}
+
+.score.playing .beat.done::before,
+.score.playing .bell.done {
+  opacity: 1;
+}
+
+.score.playing .beat.now::before {
+  transform: scale(1.7, 1.25);
+}
+
+.score.playing .bell.done {
+  animation: ring 2.2s ease-out;
+}
+
+@keyframes ring {
+  from {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
+  }
+  to {
+    box-shadow: 0 0 0 44px rgba(255, 255, 255, 0);
+  }
+}
+
+.sounds {
+  display: grid;
+  gap: 12px;
+}
+
+.sounds li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.sounds button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 7rem;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid #42548f;
+  border-radius: 10px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sounds button:hover {
+  border-color: var(--mist);
+}
+
+.sounds button:active {
+  background: #13275c;
+}
+
+.sounds i {
+  flex: none;
+  width: 6px;
+  height: 20px;
+  margin: 0 5px;
+  border-radius: 3px;
+  background: var(--gold);
+}
+
+.sounds .key-tok {
+  height: 14px;
+  background: var(--mist);
+}
+
+.sounds .key-bell {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: none;
+}
+
+/* 건강 효과 */
+.health {
+  padding: 80px 0;
+  background: var(--cream);
+  color: var(--ink);
+}
+
+.health h2,
+.health h3 {
+  color: var(--navy);
+}
+
+.health-intro p {
+  margin-top: 18px;
+}
+
+.findings {
+  margin-top: 48px;
+}
+
+.findings article + article {
+  margin-top: 36px;
+}
+
+.findings p {
+  margin: 8px 0 6px;
+}
+
+.findings a {
+  display: table;
+  padding: 4px 0;
+  color: var(--navy);
+  font-size: 0.9375rem;
+  text-underline-offset: 3px;
+}
+
+.caution {
+  margin-top: 56px;
+  padding: 26px 24px;
+  border-radius: 10px;
+  background: #fbf6e6;
+}
+
+.caution p {
+  margin-top: 10px;
+  font-size: 1rem;
+}
+
+/* 타이머 특징 */
+.timer {
+  padding: 80px 0;
+  background: var(--navy);
+}
+
+.timer-head p {
+  margin-top: 18px;
+  max-width: 32em;
+}
+
+.flow {
+  margin-top: 44px;
+}
+
+.flow figcaption {
+  font-weight: 700;
+}
+
+.flow-bars,
+.flow-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 6fr;
+}
+
+.flow-bars {
+  align-items: end;
+  gap: 3px;
+  margin-top: 16px;
+}
+
+.flow-bars span {
+  height: calc(var(--n) * 24px);
+  padding: 8px 0 0 8px;
+  border-radius: 4px 4px 0 0;
+  background: var(--mist);
+  color: var(--night-deep);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.flow-bars span:last-child {
+  background: var(--gold);
+}
+
+.flow-times {
+  position: relative;
+  margin-top: 8px;
+  font-size: 0.875rem;
+  color: #d5dcf4;
+}
+
+.flow-times span:last-child {
+  position: absolute;
+  right: 0;
+}
+
+.timer-body {
+  display: grid;
+  gap: 48px;
+  margin-top: 64px;
+}
+
+.phone {
+  width: min(100%, 300px);
+  height: auto;
+  margin: 0 auto;
+  border: 8px solid var(--night-deep);
+  border-radius: 34px;
+}
+
+.features > div + div {
+  margin-top: 28px;
+}
+
+.features dt {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.features dd {
+  margin-top: 4px;
+  max-width: 34em;
+}
+
+/* 조식 일지 */
+.journal {
+  padding: 80px 0;
+  background: var(--night);
+}
+
+.journal .wrap {
+  display: grid;
+  gap: 48px;
+}
+
+.journal-text {
+  order: -1;
+}
+
+.journal-text > p {
+  margin-top: 18px;
+  max-width: 32em;
+}
+
+.journal-text ul {
+  margin-top: 24px;
+}
+
+.journal-text li {
+  position: relative;
+  padding: 6px 0 6px 26px;
+}
+
+.journal-text li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 1em;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+}
+
+.journal-shots .small {
+  margin-top: 14px;
+  color: var(--mist);
+  text-align: center;
+}
+
+/* 시작하기 */
+.start {
+  padding: 80px 0 88px;
+  background: var(--night-deep);
+}
+
+.start ol {
+  display: grid;
+  gap: 28px;
+  margin: 40px 0 44px;
+  counter-reset: step;
+}
+
+.start li {
+  position: relative;
+  padding-left: 48px;
+  counter-increment: step;
+}
+
+.start li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -0.12em;
+  color: var(--gold);
+  font-family: var(--display);
+  font-size: 2.25rem;
+  line-height: 1;
+}
+
+.start strong {
+  display: block;
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+
+.start span {
+  display: block;
+  margin-top: 4px;
+}
+
+.foot {
+  padding: 24px 0 32px;
+  background: var(--night-deep);
+  color: var(--mist);
+  font-size: 0.9375rem;
+}
+
+.foot .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 24px;
+}
+
+.foot a {
+  padding: 8px 0;
+  color: #fff;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 599px) {
+  .start .btn,
+  .listen .btn {
+    width: 100%;
+  }
+
+  .actions .btn {
+    flex: 1;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+}
+
+/* 그림이 화면보다 좁아지는 폭부터는 네 가장자리를 모두 흐려 바탕과 잇는다 */
+@media (min-width: 485px) {
+  .hero-figure img {
+    -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent);
+    mask-image: radial-gradient(closest-side, #000 62%, transparent);
+  }
+}
+
+@media (min-width: 860px) {
+  .hero-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto 1fr;
+    min-height: min(100svh, 860px);
+    padding: 32px 24px;
+  }
+
+  .hero-inner > :not(.hero-figure) {
+    grid-column: 1;
+  }
+
+  .hero h1 {
+    grid-row: 3;
+    margin: 0;
+  }
+
+  .hero-text {
+    grid-row: 4;
+    margin-top: 28px;
+    max-width: 27em;
+  }
+
+  .hero-figure {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: center;
+    justify-self: center;
+    width: min(720px, 60vw);
+    margin: -80px 0;
+    transform: none;
+  }
+
+  .listen,
+  .health,
+  .timer,
+  .journal,
+  .start {
+    padding: 112px 0;
+  }
+
+  .listen .wrap {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    column-gap: 72px;
+    align-items: center;
+  }
+
+  .score {
+    margin: 0;
+  }
+
+  .score-line {
+    height: 116px;
+  }
+
+  .beat::before {
+    height: 40px;
+  }
+
+  .beat-tok::before {
+    height: 28px;
+  }
+
+  .sounds {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    margin-top: 56px;
+  }
+
+  .health .wrap {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    column-gap: 72px;
+  }
+
+  .health-intro {
+    position: sticky;
+    top: 64px;
+    align-self: start;
+  }
+
+  .findings {
+    margin-top: 6px;
+  }
+
+  .caution {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 40px;
+    padding: 32px 36px;
+  }
+
+  .caution h3 {
+    grid-column: 1 / -1;
+  }
+
+  .timer-body,
+  .journal .wrap {
+    grid-template-columns: 5fr 7fr;
+    column-gap: 72px;
+    align-items: center;
+  }
+
+  .journal-text {
+    order: 0;
+  }
+
+  .start ol {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-glow,
+  .score.playing .bell.done {
+    animation: none;
+  }
+}

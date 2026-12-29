@@ -215,3 +215,10 @@ journal_entries (
 
 - 테이블 변경은 `supabase/migrations/`에 SQL로 남기고, Supabase 대시보드의 SQL Editor에서 직접 실행합니다.
 - 모든 접근은 Postgres **Row Level Security**로 `auth.uid() = user_id`를 강제합니다. 앱에는 공개 anon key만 들어가 있으므로, 데이터 보호는 전적으로 이 정책에 의존합니다 — 정책을 바꿀 때는 반드시 다른 계정으로 교차 조회가 차단되는지 확인합니다.
+
+## 10. 소개 페이지 (홍보용)
+
+- 주소는 `https://timer.josik.kr/about.html`이고 파일은 `about.html`, `about.css`, `about.js`, `assets/about/`입니다. 타이머 앱의 화면과 스타일은 함께 쓰지 않습니다.
+- 소리 듣기는 `app.js`와 같은 합성 방식을 `about.js`에 따로 둡니다. 앱의 틱·톡·범종을 바꾸면 `about.js`도 함께 바꿉니다.
+- 건강 효과는 출처를 링크할 수 있는 연구 결과만 쓰고, 이 앱의 효과나 치료 효과로 읽히는 표현은 쓰지 않습니다.
+- 앱 화면이 크게 바뀌면 `assets/about/`의 화면 이미지도 새로 찍습니다.
