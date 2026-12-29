@@ -753,7 +753,8 @@ h3 {
     margin-top: 56px;
   }
 
-  .health .wrap {
+  /* 고정되는 제목이 아래 안내 상자까지 내려오지 않도록 제목과 연구 목록만 묶는다 */
+  .health-body {
     display: grid;
     grid-template-columns: 5fr 7fr;
     column-gap: 72px;
@@ -770,7 +771,6 @@ h3 {
   }
 
   .caution {
-    grid-column: 1 / -1;
     display: grid;
     grid-template-columns: 1fr 1fr;
     column-gap: 40px;
