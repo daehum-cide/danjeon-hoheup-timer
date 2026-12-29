@@ -553,6 +553,50 @@ h3 {
   text-align: center;
 }
 
+/* 건강 효과 사례 영상 */
+.cases {
+  padding: 80px 0;
+  background: var(--cream);
+  color: var(--ink);
+}
+
+.cases .wrap {
+  display: grid;
+  gap: 36px;
+}
+
+.cases h2,
+.cases a {
+  color: var(--navy);
+}
+
+.cases-text p {
+  margin-top: 16px;
+}
+
+.video iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 10px;
+  background: var(--night-deep);
+}
+
+.video figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 20px;
+  margin-top: 12px;
+  font-size: 0.9375rem;
+}
+
+.video a {
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
 /* 시작하기 */
 .start {
   padding: 80px 0 88px;
@@ -674,6 +718,7 @@ h3 {
   .health,
   .timer,
   .journal,
+  .cases,
   .start {
     padding: 112px 0;
   }
@@ -737,6 +782,7 @@ h3 {
   }
 
   .timer-body,
+  .cases .wrap,
   .journal .wrap {
     grid-template-columns: 5fr 7fr;
     column-gap: 72px;
