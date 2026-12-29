@@ -220,6 +220,7 @@ journal_entries (
 
 - 공개 주소는 `https://josik.kr/timer/`입니다. josik.kr은 Hostinger의 WordPress 사이트이고, 그 안의 `public_html/timer/` 폴더에 정적 파일로 올려 둡니다. master에 병합해도 이 주소는 자동으로 바뀌지 않으므로, 고친 뒤에는 파일을 Hostinger에 다시 올립니다.
 - 원본은 이 저장소의 `about.html`(올릴 때 이름은 `index.html`), `about.css`, `about.js`, `assets/about/`, `assets/heroine.webp`, `assets/icons/icon-192.png`입니다. 타이머 앱의 화면과 스타일은 함께 쓰지 않습니다.
+- `about.css`나 `about.js`를 고치면 `about.html`에서 부르는 주소의 `?v=` 숫자를 올립니다. 올리지 않으면 다시 온 방문자에게 예전 파일이 보일 수 있습니다.
 - 소리 듣기는 `app.js`와 같은 합성 방식을 `about.js`에 따로 둡니다. 앱의 틱·톡·범종을 바꾸면 `about.js`도 함께 바꿉니다.
 - 건강 효과는 출처를 링크할 수 있는 연구 결과만 쓰고, 이 앱의 효과나 치료 효과로 읽히는 표현은 쓰지 않습니다.
 - 앱 화면이 크게 바뀌면 `assets/about/`의 화면 이미지도 새로 찍습니다.
