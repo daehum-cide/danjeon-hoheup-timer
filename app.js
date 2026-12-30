@@ -68,7 +68,7 @@ function updateDisplay(key) {
   const valueEl = document.getElementById(`val-${key}`);
   valueEl.textContent = def.format(settings[key]);
   if (key === "breathStart") {
-    document.getElementById("status-breath").textContent = `호흡 ${settings.breathStart}초`;
+    document.getElementById("status-breath").textContent = `들숨 ${settings.breathStart}초`; // 수련은 들숨부터 시작한다
   }
   if (key === "totalMinutes") {
     document.getElementById("status-time").textContent = formatHMS(settings.totalMinutes * 60);
@@ -223,19 +223,7 @@ Object.keys(SETTING_DEFS).forEach(updateDisplay);
 const primaryBtn = document.querySelector(".btn-primary");
 const secondaryBtn = document.querySelector(".btn-secondary");
 const statusPausedEl = document.querySelector(".status-paused");
-const statusPhaseEl = document.getElementById("status-phase");
 const settingsListEl = document.querySelector(".settings");
-
-/* 들숨/날숨 안내 문구(3장). 수련 중이 아닐 때는 숨긴다. */
-function setPhaseText(text) {
-  if (!text) {
-    statusPhaseEl.hidden = true;
-    statusPhaseEl.textContent = "";
-    return;
-  }
-  if (statusPhaseEl.textContent !== text) statusPhaseEl.textContent = text;
-  statusPhaseEl.hidden = false;
-}
 
 let state = "idle"; // "idle" | "running" | "paused"
 let totalSeconds = settings.totalMinutes * 60;
@@ -249,10 +237,10 @@ let masterGain = null;
 let scheduledNodes = []; // 일시정지 시 취소할 수 있도록 예약된 소리를 보관
 const SCHEDULE_AHEAD_SECONDS = 0.4; // 오디오 클록 기준 미리 예약해 두는 범위
 const START_LEAD_SECONDS = 0.1; // 시작 직후 첫 틱의 앞부분이 잘리지 않도록 두는 짧은 여유
-const TICK_FREQ = 880; // 틱(들숨): 높은 음
-const TOK_FREQ = 440; // 톡(날숨): 낮은 음
+const TICK_FREQ = 880; // 틱(들숨)과 톡(날숨)이 함께 쓰는 음
+const TOK_DULLNESS = 0.75; // 톡(날숨)의 둔탁한 정도(0~1). 클수록 한 옥타브 아래 음이 많이 섞여 더 둔탁해진다
 const TICK_PEAK_GAIN = 0.6;
-const TOK_PEAK_GAIN = 0.85; // 톡을 틱보다 크게
+const TOK_PEAK_GAIN = 0.7; // 톡의 크기. 틱과 비슷하게 들리도록 맞춘 값
 const STEP_BELL_GAIN = 0.45; // 단계 범종 크기. 더 약하게/크게 하려면 이 값만 바꾼다
 const TARGET_BELL_GAIN = 0.72; // 목표 초수에 도달했을 때의 범종 크기. 단계 범종보다 조금 크게
 const END_BELL_GAIN = 1.2; // 종료 범종 크기. 모든 소리 중 가장 크게
@@ -320,16 +308,25 @@ function playBufferAt(buffer, time, gainValue) {
   return entry;
 }
 
-/* 들숨/날숨 1초마다 나는 짧은 클릭음. 틱과 톡은 음높이와 파형을 모두 달리해 귀로 쉽게 구분되게 한다(5-2) */
+/* 들숨/날숨 1초마다 나는 짧은 소리(5-2). 둘은 같은 음, 같은 음색이다.
+ * 톡(날숨)은 틱과 같은 소리에 한 옥타브 아래 음을 섞고 앞을 살짝 둥글려 둔탁하게 만든다. */
 function playClick(time, isInhale) {
+  if (isInhale) {
+    playTone(time, TICK_FREQ, TICK_PEAK_GAIN, 0.008);
+  } else {
+    playTone(time, TICK_FREQ, TOK_PEAK_GAIN * (1 - TOK_DULLNESS), 0.012);
+    playTone(time, TICK_FREQ / 2, TOK_PEAK_GAIN * TOK_DULLNESS, 0.012);
+  }
+}
+
+function playTone(time, freq, peakGain, attackSeconds) {
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
-  osc.type = isInhale ? "sine" : "triangle";
-  osc.frequency.setValueAtTime(isInhale ? TICK_FREQ : TOK_FREQ, time);
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(freq, time);
 
-  const peakGain = isInhale ? TICK_PEAK_GAIN : TOK_PEAK_GAIN;
   gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.exponentialRampToValueAtTime(peakGain, time + 0.008);
+  gain.gain.exponentialRampToValueAtTime(peakGain, time + attackSeconds);
   gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.1);
 
   osc.connect(gain).connect(masterGain);
@@ -495,13 +492,12 @@ function schedulerTick() {
 
   const posSeconds = Math.floor((virtualNowMs - displayCursor.breathStartElapsedMs) / 1000);
   const isInhale = posSeconds < displayCursor.breathN;
-  setPhaseText(isInhale ? "숨을 들이 쉽니다." : "숨을 내쉽니다.");
 
-  /* 호흡 초수를 그 단계 안에서 매초 카운트다운해 들숨/날숨 참고용으로 보여준다.
+  /* "들숨 …초"와 "날숨 …초"를 번갈아 보여주며, 초수는 그 단계 안에서 매초 카운트다운한다(3장).
    * 단계가 끝나면(카운트다운이 끝나면) 다음 단계의 현재 설정 초수로 다시 시작한다. */
   const phaseElapsed = isInhale ? posSeconds : posSeconds - displayCursor.breathN;
   const remainingInPhase = displayCursor.breathN - phaseElapsed;
-  document.getElementById("status-breath").textContent = `호흡 ${remainingInPhase}초`;
+  document.getElementById("status-breath").textContent = `${isInhale ? "들숨" : "날숨"} ${remainingInPhase}초`;
 
   if (elapsedSeconds !== lastLoggedSecond) {
     lastLoggedSecond = elapsedSeconds;
@@ -522,7 +518,6 @@ function applyStateUI() {
     primaryBtn.textContent = "시작";
     secondaryBtn.hidden = true;
     statusPausedEl.hidden = true;
-    setPhaseText("");
     updateDisplay("breathStart"); // 마지막 카운트다운 숫자 대신 설정된 시작 초수를 보여준다(3장)
     settingsListEl.classList.remove("settings-disabled");
   } else if (state === "running") {
@@ -534,7 +529,6 @@ function applyStateUI() {
     primaryBtn.textContent = "재개";
     secondaryBtn.hidden = false;
     statusPausedEl.hidden = false;
-    setPhaseText("");
     settingsListEl.classList.add("settings-disabled");
   }
   syncWakeLock(); // 수련 중에만 화면 켜짐 유지(2장)
