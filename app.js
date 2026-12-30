@@ -238,9 +238,9 @@ let scheduledNodes = []; // 일시정지 시 취소할 수 있도록 예약된 �
 const SCHEDULE_AHEAD_SECONDS = 0.4; // 오디오 클록 기준 미리 예약해 두는 범위
 const START_LEAD_SECONDS = 0.1; // 시작 직후 첫 틱의 앞부분이 잘리지 않도록 두는 짧은 여유
 const TICK_FREQ = 880; // 틱(들숨): 높은 음
-const TOK_FREQ = 200; // 톡(날숨): 나무를 두드리듯 둔탁한 낮은 음. 더 낮추면 휴대폰 스피커에서 잘 들리지 않는다
+const TOK_FREQ = 440; // 톡(날숨): 틱보다 한 옥타브 낮은 음
 const TICK_PEAK_GAIN = 0.6;
-const TOK_PEAK_GAIN = 1; // 낮은 음은 작게 들리므로 톡을 틱보다 크게
+const TOK_PEAK_GAIN = 0.65; // 튀지 않게 틱과 비슷한 크기로
 const STEP_BELL_GAIN = 0.45; // 단계 범종 크기. 더 약하게/크게 하려면 이 값만 바꾼다
 const TARGET_BELL_GAIN = 0.72; // 목표 초수에 도달했을 때의 범종 크기. 단계 범종보다 조금 크게
 const END_BELL_GAIN = 1.2; // 종료 범종 크기. 모든 소리 중 가장 크게
@@ -309,29 +309,24 @@ function playBufferAt(buffer, time, gainValue) {
   return entry;
 }
 
-/* 톡(날숨) 소리를 한 번만 합성해 두고 재사용한다. 두꺼운 나무를 천으로 감싼 채로 두드리듯
- * 낮고 짧은 울림에 둔한 타격음을 섞어, 맑고 높은 틱과 음색부터 다르게 들리게 한다. */
+/* 톡(날숨) 소리를 한 번만 합성해 두고 재사용한다. 밝은 배음과 타격 잡음 없이
+ * 기본음에 한 옥타브 아래 음만 옅게 깔고 앞을 둥글려, 튀지 않고 차분하게 들리게 한다. */
 let tokBuffer = null;
 
 function getTokBuffer() {
   if (tokBuffer) return tokBuffer;
   const sr = audioCtx.sampleRate;
-  const length = Math.floor(sr * 0.2);
+  const length = Math.floor(sr * 0.16);
   const buffer = audioCtx.createBuffer(1, length, sr);
   const data = buffer.getChannelData(0);
-  const lowpass = 1 - Math.exp((-2 * Math.PI * 500) / sr);
-  let phase = 0;
-  let low = 0;
+  const w = 2 * Math.PI * TOK_FREQ;
   let peak = 0;
   for (let i = 0; i < length; i++) {
     const t = i / sr;
-    phase += (2 * Math.PI * TOK_FREQ * (1 + 0.35 * Math.exp(-t / 0.015))) / sr; // 닿는 순간 음이 살짝 떨어져 "툭" 하고 들린다
-    low += lowpass * (Math.random() * 2 - 1 - low);
-    const body = Math.sin(phase) * Math.exp(-t / 0.04) + 0.7 * Math.sin(phase * 2.1) * Math.exp(-t / 0.03); // 420Hz대 배음은 저음이 약한 휴대폰 스피커에서도 들리게 한다
-    const thud = 1.2 * low * Math.exp(-t / 0.012);
-    const attack = 1 - Math.exp(-t / 0.002);
+    const body = Math.sin(w * t) * Math.exp(-t / 0.022) + 0.5 * Math.sin((w / 2) * t) * Math.exp(-t / 0.03);
+    const attack = 1 - Math.exp(-t / 0.006);
     const fadeOut = Math.min(1, (length - i) / (sr * 0.02));
-    data[i] = (body + thud) * attack * fadeOut;
+    data[i] = body * attack * fadeOut;
     peak = Math.max(peak, Math.abs(data[i]));
   }
   for (let i = 0; i < length; i++) data[i] /= peak;
@@ -339,7 +334,7 @@ function getTokBuffer() {
   return buffer;
 }
 
-/* 들숨/날숨 1초마다 나는 짧은 소리. 들숨은 맑고 높은 틱, 날숨은 낮고 둔탁한 톡이다(5-2) */
+/* 들숨/날숨 1초마다 나는 짧은 소리. 들숨은 맑고 높은 틱, 날숨은 낮고 차분한 톡이다(5-2) */
 function playClick(time, isInhale) {
   if (!isInhale) {
     playBufferAt(getTokBuffer(), time, TOK_PEAK_GAIN);
