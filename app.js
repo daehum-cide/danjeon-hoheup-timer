@@ -237,10 +237,10 @@ let masterGain = null;
 let scheduledNodes = []; // 일시정지 시 취소할 수 있도록 예약된 소리를 보관
 const SCHEDULE_AHEAD_SECONDS = 0.4; // 오디오 클록 기준 미리 예약해 두는 범위
 const START_LEAD_SECONDS = 0.1; // 시작 직후 첫 틱의 앞부분이 잘리지 않도록 두는 짧은 여유
-const TICK_FREQ = 880; // 틱(들숨): 높은 음
-const TOK_FREQ = 352; // 톡(날숨): 틱보다 한 옥타브 남짓 낮은 음. 톤을 더 낮추거나 높이려면 이 값만 바꾼다
+const TICK_FREQ = 880; // 틱(들숨)과 톡(날숨)이 함께 쓰는 음
+const TOK_DULLNESS = 0.5; // 톡(날숨)의 둔탁한 정도(0~1). 클수록 한 옥타브 아래 음이 많이 섞여 더 둔탁해진다
 const TICK_PEAK_GAIN = 0.6;
-const TOK_PEAK_GAIN = 0.65; // 튀지 않게 틱과 비슷한 크기로
+const TOK_PEAK_GAIN = 0.7; // 톡의 크기. 틱과 비슷하게 들리도록 맞춘 값
 const STEP_BELL_GAIN = 0.45; // 단계 범종 크기. 더 약하게/크게 하려면 이 값만 바꾼다
 const TARGET_BELL_GAIN = 0.72; // 목표 초수에 도달했을 때의 범종 크기. 단계 범종보다 조금 크게
 const END_BELL_GAIN = 1.2; // 종료 범종 크기. 모든 소리 중 가장 크게
@@ -285,8 +285,7 @@ function ensureAudioContext() {
     audioCtx.resume();
   }
   loadCustomAudioFiles();
-  // 수련 중에 박자가 밀리지 않도록 톡과 범종 소리를 미리 합성해 둔다
-  getTokBuffer();
+  // 수련 중에 박자가 밀리지 않도록 범종 소리를 미리 합성해 둔다
   getTempleBellBuffer(STEP_BELL_SECONDS);
   getTempleBellBuffer(END_BELL_SECONDS);
   return audioCtx;
@@ -309,44 +308,25 @@ function playBufferAt(buffer, time, gainValue) {
   return entry;
 }
 
-/* 톡(날숨) 소리를 한 번만 합성해 두고 재사용한다. 밝은 배음과 타격 잡음 없이
- * 기본음에 한 옥타브 아래 음만 옅게 깔고 앞을 둥글려, 튀지 않고 차분하게 들리게 한다. */
-let tokBuffer = null;
-
-function getTokBuffer() {
-  if (tokBuffer) return tokBuffer;
-  const sr = audioCtx.sampleRate;
-  const length = Math.floor(sr * 0.16);
-  const buffer = audioCtx.createBuffer(1, length, sr);
-  const data = buffer.getChannelData(0);
-  const w = 2 * Math.PI * TOK_FREQ;
-  let peak = 0;
-  for (let i = 0; i < length; i++) {
-    const t = i / sr;
-    const body = Math.sin(w * t) * Math.exp(-t / 0.022) + 0.5 * Math.sin((w / 2) * t) * Math.exp(-t / 0.03);
-    const attack = 1 - Math.exp(-t / 0.006);
-    const fadeOut = Math.min(1, (length - i) / (sr * 0.02));
-    data[i] = body * attack * fadeOut;
-    peak = Math.max(peak, Math.abs(data[i]));
+/* 들숨/날숨 1초마다 나는 짧은 소리(5-2). 둘은 같은 음, 같은 음색이다.
+ * 톡(날숨)은 틱과 같은 소리에 한 옥타브 아래 음을 섞고 앞을 살짝 둥글려 둔탁하게 만든다. */
+function playClick(time, isInhale) {
+  if (isInhale) {
+    playTone(time, TICK_FREQ, TICK_PEAK_GAIN, 0.008);
+  } else {
+    playTone(time, TICK_FREQ, TOK_PEAK_GAIN * (1 - TOK_DULLNESS), 0.012);
+    playTone(time, TICK_FREQ / 2, TOK_PEAK_GAIN * TOK_DULLNESS, 0.012);
   }
-  for (let i = 0; i < length; i++) data[i] /= peak;
-  tokBuffer = buffer;
-  return buffer;
 }
 
-/* 들숨/날숨 1초마다 나는 짧은 소리. 들숨은 맑고 높은 틱, 날숨은 낮고 차분한 톡이다(5-2) */
-function playClick(time, isInhale) {
-  if (!isInhale) {
-    playBufferAt(getTokBuffer(), time, TOK_PEAK_GAIN);
-    return;
-  }
+function playTone(time, freq, peakGain, attackSeconds) {
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   osc.type = "sine";
-  osc.frequency.setValueAtTime(TICK_FREQ, time);
+  osc.frequency.setValueAtTime(freq, time);
 
   gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.exponentialRampToValueAtTime(TICK_PEAK_GAIN, time + 0.008);
+  gain.gain.exponentialRampToValueAtTime(peakGain, time + attackSeconds);
   gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.1);
 
   osc.connect(gain).connect(masterGain);
