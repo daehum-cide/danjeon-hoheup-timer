@@ -53,6 +53,8 @@ body {
   flex-shrink: 0;
   aspect-ratio: 600 / 440;
   overflow: hidden;
+  position: relative;
+  container-type: inline-size; /* 겹친 글자 크기를 이미지 폭(cqw)에 맞춘다 */
 }
 
 .hero img {
@@ -61,6 +63,96 @@ body {
   height: 100%;
   object-fit: cover;
   object-position: 50% calc(50% - 50px);
+}
+
+/* 이미지 위에 겹치는 호흡 카운트다운과 남은 시간 */
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 62%, rgba(8, 14, 44, 0.88) 88%);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-overlay[hidden] {
+  display: none;
+}
+
+/* 단전의 금빛 자리에 놓이는 호흡 원 */
+.breath-orb {
+  position: absolute;
+  left: 49.2%;
+  top: 61%;
+  width: 27cqw;
+  height: 27cqw;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 226, 170, 0.6);
+  border-radius: 50%;
+  color: #2b1a04;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.breath-ball {
+  position: absolute;
+  inset: 3%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #ffe9bd 0%, #f6c677 55%, #dd9c45 100%);
+  box-shadow: 0 0 6cqw rgba(240, 180, 90, 0.55);
+  transition: transform 0.12s linear;
+}
+
+.breath-phase,
+.breath-count {
+  position: relative; /* 호흡 원 위에 그린다 */
+  font-weight: 700;
+}
+
+.breath-phase {
+  font-size: 4.4cqw;
+}
+
+.breath-count {
+  font-size: 7.2cqw;
+}
+
+.hero-progress {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 4.5%;
+  text-align: center;
+}
+
+.hero-time {
+  display: block;
+  margin-bottom: 1.6cqw;
+  font-size: 8cqw;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.time-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.28);
+  overflow: hidden;
+}
+
+.time-bar-fill {
+  width: 0;
+  height: 100%;
+  background: var(--glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breath-ball {
+    transform: none !important;
+  }
 }
 
 /* 아래쪽 패널(조작 버튼 + 설정 + 상태 표시줄) */
@@ -174,9 +266,8 @@ body {
 /* 상태 표시줄 */
 .status-bar {
   margin-top: auto;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr; /* 일시정지 | 들숨·날숨 | 남은 시간 */
-  column-gap: 8px;
+  display: flex; /* 일시정지 | 남은 시간 */
+  gap: 8px;
   align-items: center;
   padding-top: 12px;
   border-top: 1px solid var(--cream-dark);
@@ -185,38 +276,16 @@ body {
 }
 
 .status-time {
-  grid-column: 3;
+  margin-left: auto;
   white-space: nowrap;
   min-width: 11ch;
   text-align: right;
 }
 
 .status-paused {
-  grid-column: 1;
   white-space: nowrap;
   font-weight: 700;
   color: #a8491d;
-}
-
-/* 들숨/날숨 카운트다운 */
-.status-breath {
-  grid-column: 2;
-  font-size: 24px;
-  line-height: 1.2;
-  font-weight: 700;
-  color: #1a56db;
-  white-space: nowrap;
-}
-
-/* 아주 좁은 화면에서 "날숨 180초"와 "일시정지"가 함께 보여도 넘치지 않게 한다 */
-@media (max-width: 359px) {
-  .status-bar {
-    column-gap: 4px;
-  }
-
-  .status-breath {
-    font-size: 22px;
-  }
 }
 
 /* 데스크톱에서도 보기 좋게 */
