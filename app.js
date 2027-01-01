@@ -248,14 +248,14 @@ let lastLoggedSecond = -1;
 let audioCtx = null;
 let masterGain = null;
 let scheduledNodes = []; // 일시정지 시 취소할 수 있도록 예약된 소리를 보관
-const SCHEDULE_AHEAD_SECONDS = 0.4; // 오디오 클록 기준 미리 예약해 두는 범위
+const SCHEDULE_AHEAD_SECONDS = 5; // 미리 예약해 두는 범위. 휴대폰은 화면 처리가 1초 넘게 멈추기도 하는데, 그동안 예약이 늦은 틱·톡은 아예 울리지 않으므로 넉넉히 둔다
 const START_LEAD_SECONDS = 0.1; // 시작 직후 첫 틱의 앞부분이 잘리지 않도록 두는 짧은 여유
 const TICK_FREQ = 880; // 틱(들숨)과 톡(날숨)이 함께 쓰는 음
 const TOK_DULLNESS = 0.75; // 톡(날숨)의 둔탁한 정도(0~1). 클수록 한 옥타브 아래 음이 많이 섞여 더 둔탁해진다
-const TICK_PEAK_GAIN = 0.6;
-const TOK_PEAK_GAIN = 0.7; // 톡의 크기. 틱과 비슷하게 들리도록 맞춘 값
-const STEP_BELL_GAIN = 0.45; // 단계 범종 크기. 더 약하게/크게 하려면 이 값만 바꾼다
-const TARGET_BELL_GAIN = 0.72; // 목표 초수에 도달했을 때의 범종 크기. 단계 범종보다 조금 크게
+const TICK_PEAK_GAIN = 0.85;
+const TOK_PEAK_GAIN = 1; // 톡의 크기. 틱과 비슷하게 들리도록 맞춘 값
+const STEP_BELL_GAIN = 0.8; // 단계 범종 크기. 더 약하게/크게 하려면 이 값만 바꾼다
+const TARGET_BELL_GAIN = 0.9; // 목표 초수에 도달했을 때의 범종 크기. 단계 범종보다 조금 크게
 const END_BELL_GAIN = 1.2; // 종료 범종 크기. 모든 소리 중 가장 크게
 const STEP_BELL_SECONDS = 2.5; // 단계 범종이 울리는 길이(초)
 const END_BELL_SECONDS = 9; // 종료 범종이 울리는 길이(초)
@@ -289,20 +289,30 @@ function loadCustomAudioFiles() {
 
 function ensureAudioContext() {
   if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "playback" }); // 반응 속도보다 끊기지 않는 재생을 우선한다
     masterGain = audioCtx.createGain();
     masterGain.gain.value = 0.8;
     masterGain.connect(audioCtx.destination);
   }
-  if (audioCtx.state === "suspended") {
-    audioCtx.resume();
-  }
+  resumeAudioIfStopped();
   loadCustomAudioFiles();
   // 수련 중에 박자가 밀리지 않도록 범종 소리를 미리 합성해 둔다
   getTempleBellBuffer(STEP_BELL_SECONDS);
   getTempleBellBuffer(END_BELL_SECONDS);
   return audioCtx;
 }
+
+/* 전화나 다른 앱 때문에 멈춘 소리를 다시 잇는다. 아이폰은 이때 상태가 "suspended"가 아니라 "interrupted"가 된다. */
+function resumeAudioIfStopped() {
+  if (audioCtx.state === "running") return;
+  audioCtx.resume().catch(() => {
+    /* 아직 허용되지 않으면 다음에 화면으로 돌아오거나 버튼을 누를 때 다시 시도한다 */
+  });
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (state === "running" && document.visibilityState === "visible") resumeAudioIfStopped();
+});
 
 /* 디코딩된 파일(AudioBuffer)을 예약 재생한다. 틱·범종과 같은 취소 체계(scheduledNodes)를 함께 쓴다. */
 function playBufferAt(buffer, time, gainValue) {
@@ -365,12 +375,12 @@ function getTempleBellBuffer(seconds) {
   const buffer = audioCtx.createBuffer(1, length, sr);
   const data = buffer.getChannelData(0);
 
-  // [주파수(Hz), 세기, 감쇠(전체 길이에 대한 비율), 맥놀이(Hz)] — 휴대폰 스피커는 110Hz를 거의 못 내므로 290Hz대 울림을 함께 살린다
+  // [주파수(Hz), 세기, 감쇠(전체 길이에 대한 비율), 맥놀이(Hz)] — 휴대폰 스피커는 낮은 음을 거의 못 내므로 437Hz와 610Hz 울림을 함께 살린다
   const partials = [
-    [110, 0.8, 0.375, 0.9],
+    [110, 0.6, 0.375, 0.9],
     [289, 1, 0.3, 1.3],
-    [437, 0.35, 0.175, 1.7],
-    [610, 0.16, 0.1, 0],
+    [437, 0.6, 0.24, 1.7],
+    [610, 0.3, 0.16, 0],
     [905, 0.06, 0.045, 0],
   ];
   partials.forEach(([freq, level, decay, beat]) => {
