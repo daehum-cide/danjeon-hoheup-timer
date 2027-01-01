@@ -67,12 +67,17 @@ function updateDisplay(key) {
   const def = SETTING_DEFS[key];
   const valueEl = document.getElementById(`val-${key}`);
   valueEl.textContent = def.format(settings[key]);
-  if (key === "breathStart") {
-    document.getElementById("status-breath").textContent = `들숨 ${settings.breathStart}초`; // 수련은 들숨부터 시작한다
-  }
   if (key === "totalMinutes") {
     document.getElementById("status-time").textContent = formatHMS(settings.totalMinutes * 60);
   }
+}
+
+/* 이미지 위의 큰 남은 시간: 한 시간이 안 되면 "29:46", 넘으면 "1:29:46" */
+function formatClock(totalSeconds) {
+  const h = Math.floor(totalSeconds / 3600);
+  const m = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
+  const s = String(totalSeconds % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
 }
 
 function formatHMS(totalSeconds) {
@@ -224,6 +229,14 @@ const primaryBtn = document.querySelector(".btn-primary");
 const secondaryBtn = document.querySelector(".btn-secondary");
 const statusPausedEl = document.querySelector(".status-paused");
 const settingsListEl = document.querySelector(".settings");
+const heroOverlayEl = document.getElementById("heroOverlay");
+const heroPhaseEl = document.getElementById("heroPhase");
+const heroCountEl = document.getElementById("heroCount");
+const heroTimeEl = document.getElementById("heroTime");
+const breathBallEl = document.getElementById("breathBall");
+const timeBarEl = document.getElementById("timeBar");
+const timeBarFillEl = document.getElementById("timeBarFill");
+const BREATH_BALL_MIN_SCALE = 0.82; // 날숨이 끝났을 때 호흡 원의 크기(들숨이 끝났을 때가 1)
 
 let state = "idle"; // "idle" | "running" | "paused"
 let totalSeconds = settings.totalMinutes * 60;
@@ -497,7 +510,20 @@ function schedulerTick() {
    * 단계가 끝나면(카운트다운이 끝나면) 다음 단계의 현재 설정 초수로 다시 시작한다. */
   const phaseElapsed = isInhale ? posSeconds : posSeconds - displayCursor.breathN;
   const remainingInPhase = displayCursor.breathN - phaseElapsed;
-  document.getElementById("status-breath").textContent = `${isInhale ? "들숨" : "날숨"} ${remainingInPhase}초`;
+  heroPhaseEl.textContent = isInhale ? "들숨" : "날숨";
+  heroCountEl.textContent = `${remainingInPhase}초`;
+
+  // 호흡 원은 들숨 동안 커지고 날숨 동안 작아진다
+  const phaseMs = virtualNowMs - displayCursor.breathStartElapsedMs - (isInhale ? 0 : displayCursor.breathN * 1000);
+  const phaseRatio = phaseMs / (displayCursor.breathN * 1000);
+  const fullness = isInhale ? phaseRatio : 1 - phaseRatio;
+  breathBallEl.style.transform = `scale(${BREATH_BALL_MIN_SCALE + (1 - BREATH_BALL_MIN_SCALE) * fullness})`;
+
+  // 남은 시간과, 지나간 만큼 차오르는 타임바
+  const progressPercent = Math.min(100, (virtualNowMs / (totalSeconds * 1000)) * 100);
+  heroTimeEl.textContent = formatClock(remaining);
+  timeBarFillEl.style.width = `${progressPercent}%`;
+  timeBarEl.setAttribute("aria-valuenow", Math.floor(progressPercent));
 
   if (elapsedSeconds !== lastLoggedSecond) {
     lastLoggedSecond = elapsedSeconds;
@@ -514,11 +540,11 @@ function schedulerTick() {
 }
 
 function applyStateUI() {
+  heroOverlayEl.hidden = state === "idle"; // 대기 중에는 이미지만 보여준다(3장)
   if (state === "idle") {
     primaryBtn.textContent = "시작";
     secondaryBtn.hidden = true;
     statusPausedEl.hidden = true;
-    updateDisplay("breathStart"); // 마지막 카운트다운 숫자 대신 설정된 시작 초수를 보여준다(3장)
     settingsListEl.classList.remove("settings-disabled");
   } else if (state === "running") {
     primaryBtn.textContent = "일시정지";

@@ -24,6 +24,21 @@
 
     <section class="hero">
       <img src="assets/heroine.webp" alt="좌선하는 사람과 단전의 금빛" width="1408" height="1760" />
+
+      <!-- 수련 중과 일시정지 중에만 이미지 위에 겹쳐 보인다(3장) -->
+      <div class="hero-overlay" id="heroOverlay" hidden>
+        <div class="breath-orb">
+          <span class="breath-ball" id="breathBall"></span>
+          <span class="breath-phase" id="heroPhase">들숨</span>
+          <span class="breath-count" id="heroCount">3초</span>
+        </div>
+        <div class="hero-progress">
+          <span class="hero-time" id="heroTime">30:00</span>
+          <div class="time-bar" id="timeBar" role="progressbar" aria-label="수련 진행" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="time-bar-fill" id="timeBarFill"></div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <main class="panel">
@@ -53,7 +68,6 @@
 
       <div class="status-bar">
         <span class="status-paused" hidden>일시정지</span>
-        <span class="status-breath" id="status-breath">들숨 3초</span>
         <span class="status-time" id="status-time">00 : 30 : 00</span>
       </div>
     </main>
