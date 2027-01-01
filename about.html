@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>단전호흡(조식) 타이머 소개 | 눈을 감고, 소리만 따라 숨 쉬세요</title>
+  <meta name="description" content="들숨에는 틱, 날숨에는 톡. 호흡을 1초씩 천천히 늘려 주는 단전호흡 타이머입니다. 호흡 수련을 다룬 연구와 앱 사용법을 소개합니다." />
+  <link rel="canonical" href="https://josik.kr/timer/" />
+  <meta name="theme-color" content="#02173f" />
+  <link rel="icon" href="assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+
+  <!-- 카카오톡, 페이스북 등에 링크를 붙였을 때 보이는 미리보기 -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:url" content="https://josik.kr/timer/" />
+  <meta property="og:title" content="눈을 감고, 소리만 따라 숨 쉬세요" />
+  <meta property="og:description" content="들숨에는 틱, 날숨에는 톡. 호흡을 1초씩 천천히 늘려 주는 단전호흡(조식) 타이머" />
+  <meta property="og:image" content="https://josik.kr/timer/assets/about/share.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <!-- 제목은 송명체, 본문은 프리텐다드. 화면에 쓰인 글자 조각만 내려받는다 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/song-myung@5/400.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="about.css?v=5" />
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="brand">단전호흡(조식) 타이머</p>
+      <h1>눈을 감고,<br />소리만 따라<br />숨 쉬세요</h1>
+      <div class="hero-side">
+        <div class="hero-figure">
+          <img src="assets/heroine.webp" alt="눈을 감고 앉아 아랫배 앞에 두 손을 모은 사람. 단전 자리가 금빛으로 빛난다." width="1408" height="1760" fetchpriority="high" />
+          <span class="hero-glow" aria-hidden="true"></span>
+        </div>
+        <figure class="motto">
+          <blockquote>
+            <p><span class="hanja" lang="ko-Hani">去去去中知.</span> <span>가고, 가고, 또 가는 중에 알게 되고</span></p>
+            <p><span class="hanja" lang="ko-Hani">行行行裏覺.</span> <span>행하고, 행하고, 또 행하는 중에 깨닫게 된다.</span></p>
+          </blockquote>
+          <figcaption>봉우 권태훈 선생 좌우명</figcaption>
+        </figure>
+      </div>
+      <div class="hero-text">
+        <p>들숨에는 틱, 날숨에는 톡. 타이머가 소리로 박자를 짚고, 호흡을 1초씩 천천히 늘려 드립니다.</p>
+        <div class="actions">
+          <a class="btn btn-gold" href="https://timer.josik.kr/">타이머 열기</a>
+          <a class="btn btn-line" href="#listen">소리 먼저 듣기</a>
+        </div>
+        <p class="small">설치나 로그인 없이 바로 쓸 수 있습니다.</p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="listen" id="listen">
+      <div class="wrap">
+        <div class="listen-intro">
+          <h2>숨이 길어지는 소리</h2>
+          <p>2초 호흡에서 4초 호흡까지, 앱에서 나는 소리 그대로 들어 보세요. 범종이 울리면 숨이 1초 길어집니다.</p>
+          <button type="button" class="btn btn-gold" id="playBtn">18초 들어보기</button>
+          <p class="listen-status" id="listenStatus" role="status">소리가 나지 않으면 휴대폰의 무음 모드를 확인하세요.</p>
+        </div>
+
+        <div class="score" id="score" aria-hidden="true"></div>
+
+        <ul class="sounds">
+          <li><button type="button" data-sound="tick"><i class="key-tick"></i>틱</button><span>들숨 동안 1초마다</span></li>
+          <li><button type="button" data-sound="tok"><i class="key-tok"></i>톡</button><span>날숨 동안 1초마다</span></li>
+          <li><button type="button" data-sound="bell"><i class="key-bell"></i>범종</button><span>호흡이 1초 늘어날 때</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="health" id="health">
+      <div class="wrap">
+        <div class="health-body">
+          <div class="health-intro">
+            <h2>호흡 수련을 다룬<br />연구를 소개합니다</h2>
+            <p>단전호흡은 아랫배로 천천히 고르게 쉬는 호흡입니다. 호흡 수련과 복식호흡, 단전호흡을 다룬 논문을 골라 출처와 함께 옮겼습니다.</p>
+          </div>
+
+          <div class="findings">
+            <article>
+              <h3>호흡 수련과 스트레스를 다룬 연구</h3>
+              <p>성인 785명이 참여한 시험 12편을 모은 분석입니다. 호흡 수련을 한 사람들은 하지 않은 사람들보다 스트레스를 덜 느낀다고 답했습니다. 연구진은 결과를 조심스럽게 보아야 하며 더 엄밀한 연구가 필요하다고 밝혔습니다.</p>
+              <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9828383/" target="_blank" rel="noopener">Scientific Reports, 2023, 메타분석</a>
+            </article>
+            <article>
+              <h3>복식호흡과 집중력을 다룬 연구</h3>
+              <p>건강한 성인 40명을 두 모둠으로 나누어 한쪽만 복식호흡을 익히게 했습니다. 주의력 점수는 두 모둠 모두 올랐고, 복식호흡을 익힌 쪽이 더 많이 올랐습니다.</p>
+              <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5455070" target="_blank" rel="noopener">Frontiers in Psychology, 2017, 무작위 대조 시험</a>
+            </article>
+            <article>
+              <h3>연구 참가자들의 수련 습관</h3>
+              <p>위 집중력 연구의 참가자들은 한꺼번에 몰아서 하지 않고, 평일에 하루걸러 한 번씩 8주 동안 모두 20번 수련했습니다.</p>
+            </article>
+            <article>
+              <h3>단전호흡을 다룬 국내 연구</h3>
+              <p>중년 여성 40명을 단전호흡을 한 쪽과 하지 않은 쪽으로 나누어 12주 뒤 몸의 유연성을 비교했고, 단전호흡을 한 쪽이 더 많이 좋아졌습니다. 참여자가 적고 무작위로 나눈 연구는 아닙니다.</p>
+              <a href="https://koreascience.kr/article/JAKO200125458753953.page?lang=ko" target="_blank" rel="noopener">성인간호학회지, 2001</a>
+            </article>
+          </div>
+        </div>
+
+        <div class="caution">
+          <h3>함께 알아 두세요</h3>
+          <p>위 연구들은 이 앱을 시험한 것이 아니며, 앱을 쓰면 같은 결과를 얻는다는 뜻도 아닙니다. 연구마다 호흡 방법이 다르고 참여자가 적은 연구도 있습니다. 이 앱은 의료기기가 아니며 치료를 대신하지 않습니다.</p>
+          <p>심장이나 호흡기 질환이 있거나, 혈압약을 먹고 있거나, 임신 중이면 먼저 의사와 상의하세요. 수련 중에 어지럽거나 숨이 차면 바로 멈추고 평소처럼 숨 쉬세요.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="timer" id="timer">
+      <div class="wrap">
+        <div class="timer-head">
+          <h2>숨을 세는 일은<br />타이머에 맡기세요</h2>
+          <p>시작 초수와 목표 초수를 정하면, 정한 시간에 걸쳐 1초씩 올라갑니다. 숫자를 세거나 화면을 볼 필요가 없습니다.</p>
+        </div>
+
+        <figure class="flow">
+          <figcaption>처음 설정 그대로 30분을 수련하면</figcaption>
+          <div class="flow-bars" role="img" aria-label="시작부터 3분 20초까지 3초 호흡, 6분 40초까지 4초 호흡, 10분까지 5초 호흡, 30분까지 6초 호흡">
+            <span style="--n: 3">3초</span><span style="--n: 4">4초</span><span style="--n: 5">5초</span><span style="--n: 6">6초 호흡을 그대로 유지</span>
+          </div>
+          <div class="flow-times" aria-hidden="true"><span>0분</span><span>3:20</span><span>6:40</span><span>10분</span><span>30분</span></div>
+        </figure>
+
+        <div class="timer-body">
+          <img class="phone" src="assets/about/timer.webp" alt="수련 중인 타이머 화면. 일시정지 버튼과 설정값, 남은 시간이 보인다." width="780" height="1688" loading="lazy" />
+          <dl class="features">
+            <div><dt>내 호흡에 맞춘 설정</dt><dd>호흡은 2초부터 180초까지, 수련 시간은 5분부터 10시간까지 고를 수 있습니다. 마지막 설정은 다음에 그대로 남아 있습니다.</dd></div>
+            <div><dt>꺼지지 않는 화면</dt><dd>수련하는 동안에는 휴대폰 화면이 저절로 꺼지지 않게 합니다. 다른 앱으로 옮기면 소리가 끊길 수 있으니 타이머를 켜 둔 채 수련하세요.</dd></div>
+            <div><dt>인터넷이 없어도</dt><dd>한 번 열어 두면 산속이나 비행기 안에서도 타이머가 돌아갑니다. 홈 화면에 추가하면 앱처럼 열립니다.</dd></div>
+            <div><dt>긴 범종으로 마무리</dt><dd>시간이 다 되면 범종이 길고 크게 한 번 울립니다. 여운이 사라질 때까지 천천히 눈을 뜨세요.</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="journal" id="journal">
+      <div class="wrap">
+        <div class="journal-shots">
+          <img class="phone" src="assets/about/dashboard.webp" alt="조식 일지 대시보드. 석 달 사이 호흡이 6초에서 9초로 길어진 것을 원의 크기로 보여준다." width="780" height="1688" loading="lazy" />
+          <p class="small">화면의 숫자는 예시입니다.</p>
+        </div>
+        <div class="journal-text">
+          <h2>석 달 전의 숨과<br />오늘의 숨을 나란히</h2>
+          <p>회원으로 로그인하고 수련하면 조식 일지가 저절로 쌓입니다. 이메일과 비밀번호만 있으면 가입할 수 있습니다.</p>
+          <ul>
+            <li>실제 수련 시간, 도달한 호흡, 호흡 횟수를 자동으로 기록</li>
+            <li>수련 전후의 마음과 몸의 느낌, 한 줄 소감 남기기</li>
+            <li>호흡이 길어진 정도와 수련한 날을 그래프와 달력으로 보기</li>
+            <li>지난 일지를 낱말이나 마음으로 찾아보기</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="cases" id="cases">
+      <div class="wrap">
+        <div class="cases-text">
+          <h2>수련자에게 듣는<br />조식 이야기</h2>
+          <p>오래 수련한 분이 자신의 경험을 바탕으로, 조식을 처음 시작하는 사람이 궁금해하는 열 가지에 답합니다.</p>
+          <p class="small">한 사람의 경험담이며, 수련 경험은 사람마다 다릅니다.</p>
+        </div>
+        <figure class="video">
+          <iframe src="https://www.youtube-nocookie.com/embed/a0bc1zreRLw?rel=0" title="찐초보를 위한 조식호흡법 10문10답 (유튜브 영상)" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+          <figcaption><a href="https://youtu.be/a0bc1zreRLw" target="_blank" rel="noopener">찐초보를 위한 조식호흡법 10문10답</a><span>랑만수련기 채널, 10분</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="start">
+      <div class="wrap">
+        <h2>오늘 5분부터 시작해 보세요</h2>
+        <ol>
+          <li><strong>편하게 앉습니다</strong><span>허리를 펴고 어깨의 힘을 뺍니다. 두 손은 아랫배 앞에 모읍니다.</span></li>
+          <li><strong>편한 초수를 고릅니다</strong><span>숨이 차지 않는 길이면 됩니다. 처음이라면 3초가 알맞습니다.</span></li>
+          <li><strong>시작을 누르고 눈을 감습니다</strong><span>틱에 들이쉬고 톡에 내쉽니다. 나머지는 소리가 이끕니다.</span></li>
+        </ol>
+        <a class="btn btn-gold" href="https://timer.josik.kr/">타이머 열기</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>단전호흡(조식) 타이머</span>
+      <a href="https://josik.kr">josik.kr 홈</a>
+    </div>
+  </footer>
+
+  <script src="about.js?v=2"></script>
+</body>
+</html>
