@@ -67,9 +67,6 @@ function updateDisplay(key) {
   const def = SETTING_DEFS[key];
   const valueEl = document.getElementById(`val-${key}`);
   valueEl.textContent = def.format(settings[key]);
-  if (key === "totalMinutes") {
-    document.getElementById("status-time").textContent = formatHMS(settings.totalMinutes * 60);
-  }
 }
 
 /* 이미지 위의 큰 남은 시간: 한 시간이 안 되면 "29:46", 넘으면 "1:29:46" */
@@ -227,7 +224,7 @@ Object.keys(SETTING_DEFS).forEach(updateDisplay);
 
 const primaryBtn = document.querySelector(".btn-primary");
 const secondaryBtn = document.querySelector(".btn-secondary");
-const statusPausedEl = document.querySelector(".status-paused");
+const heroPausedEl = document.getElementById("heroPaused");
 const settingsListEl = document.querySelector(".settings");
 const heroOverlayEl = document.getElementById("heroOverlay");
 const heroPhaseEl = document.getElementById("heroPhase");
@@ -511,7 +508,6 @@ function schedulerTick() {
 
   const elapsedSeconds = Math.floor(virtualNowMs / 1000);
   const remaining = Math.max(0, totalSeconds - elapsedSeconds);
-  document.getElementById("status-time").textContent = formatHMS(remaining);
 
   const posSeconds = Math.floor((virtualNowMs - displayCursor.breathStartElapsedMs) / 1000);
   const isInhale = posSeconds < displayCursor.breathN;
@@ -554,17 +550,17 @@ function applyStateUI() {
   if (state === "idle") {
     primaryBtn.textContent = "시작";
     secondaryBtn.hidden = true;
-    statusPausedEl.hidden = true;
+    heroPausedEl.hidden = true;
     settingsListEl.classList.remove("settings-disabled");
   } else if (state === "running") {
     primaryBtn.textContent = "일시정지";
     secondaryBtn.hidden = true;
-    statusPausedEl.hidden = true;
+    heroPausedEl.hidden = true;
     settingsListEl.classList.add("settings-disabled");
   } else if (state === "paused") {
     primaryBtn.textContent = "재개";
     secondaryBtn.hidden = false;
-    statusPausedEl.hidden = false;
+    heroPausedEl.hidden = false;
     settingsListEl.classList.add("settings-disabled");
   }
   syncWakeLock(); // 수련 중에만 화면 켜짐 유지(2장)
@@ -630,7 +626,6 @@ function resetToIdle() {
   practiceRecorder.end(elapsedBeforePauseMs, false);
   elapsedBeforePauseMs = 0;
   applyStateUI();
-  document.getElementById("status-time").textContent = formatHMS(settings.totalMinutes * 60);
   console.log("[상태] 처음으로 — 대기 상태로 되돌립니다.");
 }
 
@@ -640,13 +635,9 @@ function finishPractice() {
   playEndBell(audioCtx.currentTime); // ...그리고 종료 범종을 울린다
   state = "idle";
   applyStateUI();
-  document.getElementById("status-time").textContent = formatHMS(0);
   console.log("[상태] 자동 종료 — 수련을 마쳤습니다. (종료 범종)");
   showToast("수련을 마쳤습니다", 4000);
   practiceRecorder.end(totalSeconds * 1000, true); // 로그인한 회원이면 기록 화면이 열린다(9-2)
-  setTimeout(() => {
-    document.getElementById("status-time").textContent = formatHMS(settings.totalMinutes * 60);
-  }, 1500);
 }
 
 primaryBtn.addEventListener("click", () => {

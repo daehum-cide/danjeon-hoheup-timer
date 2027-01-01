@@ -120,6 +120,18 @@ body {
   font-size: 7.2cqw;
 }
 
+.hero-paused {
+  position: absolute;
+  top: 5%;
+  left: 5%;
+  padding: 1.2cqw 3cqw;
+  border-radius: 999px;
+  background: rgba(8, 14, 44, 0.72);
+  color: #ffd591;
+  font-size: 4cqw;
+  font-weight: 700;
+}
+
 .hero-progress {
   position: absolute;
   left: 5%;
@@ -158,7 +170,6 @@ body {
 /* 아래쪽 패널(조작 버튼 + 설정 + 상태 표시줄) */
 .panel {
   background: var(--cream);
-  flex: 1;
   display: flex;
   flex-direction: column;
   padding: 20px;
@@ -263,31 +274,6 @@ body {
   flex-shrink: 0;
 }
 
-/* 상태 표시줄 */
-.status-bar {
-  margin-top: auto;
-  display: flex; /* 일시정지 | 남은 시간 */
-  gap: 8px;
-  align-items: center;
-  padding-top: 12px;
-  border-top: 1px solid var(--cream-dark);
-  font-size: 1rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.status-time {
-  margin-left: auto;
-  white-space: nowrap;
-  min-width: 11ch;
-  text-align: right;
-}
-
-.status-paused {
-  white-space: nowrap;
-  font-weight: 700;
-  color: #a8491d;
-}
-
 /* 데스크톱에서도 보기 좋게 */
 @media (min-width: 600px) {
   body {
@@ -296,7 +282,7 @@ body {
 
   .app {
     margin: 24px auto;
-    min-height: calc(100vh - 48px);
+    min-height: 0; /* 내용만큼만 차지해 아래에 빈 공간을 남기지 않는다 */
     border-radius: 16px;
     overflow: hidden;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
