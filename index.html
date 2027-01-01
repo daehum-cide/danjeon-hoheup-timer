@@ -27,6 +27,7 @@
 
       <!-- 수련 중과 일시정지 중에만 이미지 위에 겹쳐 보인다(3장) -->
       <div class="hero-overlay" id="heroOverlay" hidden>
+        <span class="hero-paused" id="heroPaused" hidden>일시정지</span>
         <div class="breath-orb">
           <span class="breath-ball" id="breathBall"></span>
           <span class="breath-phase" id="heroPhase">들숨</span>
@@ -65,11 +66,6 @@
           <span class="setting-value" id="val-totalMinutes">30분</span>
         </li>
       </ul>
-
-      <div class="status-bar">
-        <span class="status-paused" hidden>일시정지</span>
-        <span class="status-time" id="status-time">00 : 30 : 00</span>
-      </div>
     </main>
 
     <footer class="app-footer">
